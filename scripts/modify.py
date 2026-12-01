@@ -1200,6 +1200,26 @@ def _erode_all(tt, f, e):
     return n
 
 
+def thin_added(tt, f, names):
+    """The contrast thinning for glyphs merged after modify() ran (the drawn Greek
+    and maths, scripts/draw.py): they are drawn on Schibsted's weights, so in the
+    thinned styles they were as heavy as Schibsted's letters, not odv's. Aliases
+    (components) follow their base glyph. Returns how many were thinned."""
+    if not f.erode:
+        return 0
+    gs = tt.getGlyphSet()
+    glyf, hmtx = tt['glyf'], tt['hmtx']
+    n = 0
+    for name in names:
+        g = glyf[name]
+        if g.isComposite() or g.numberOfContours <= 0:
+            continue
+        p = glyph_path(gs, name)
+        _put(tt, name, _erode_glyph(p, f.erode + f.extra_erode.get(name, 0), f.V, f.italic), hmtx[name][0])
+        n += 1
+    return n
+
+
 def _strip_hinting(tt):
     """The TrueType instructions refer to the old points; drop them all."""
     from fontTools.ttLib.tables import ttProgram
