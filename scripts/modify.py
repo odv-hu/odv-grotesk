@@ -2076,6 +2076,100 @@ def fair_outlines(tt, skip=()):
     return done
 
 
+# ---------- clean outlines (issue #29) ----------
+
+def clean_contour(pts):
+    """Take out what the reshaping leaves that encloses nothing, as (x, y, on)
+    points: two points in one place, and on-curve points where the outline runs
+    back along itself. Returns the cleaned points (empty if nothing is left) and
+    the number of changes.
+
+      - two on-curve points in one place: one goes;
+      - an off-curve point on top of the on-curve point beside it, with an
+        on-curve point on its other side: the piece it controls is a straight
+        line, and the off-curve point goes;
+      - an on-curve point between two on-curve points, where the outline
+        turns back on itself (a spur), goes."""
+    pts = [(int(p[0]), int(p[1]), bool(p[2])) for p in pts]
+    changes = 0
+    again = True
+    while again and len(pts) >= 3:
+        again = False
+        n = len(pts)
+        for i in range(n):
+            p, q = pts[i], pts[(i + 1) % n]
+            if (p[0], p[1]) != (q[0], q[1]):
+                continue
+            if p[2] and q[2]:
+                del pts[(i + 1) % n]
+            elif p[2] != q[2]:
+                if q[2]:              # off p, then on q: p's other neighbour is before it
+                    io, r = i, pts[(i - 1) % n]
+                else:                 # on p, then off q: q's other neighbour is after it
+                    io, r = (i + 1) % n, pts[(i + 2) % n]
+                if not r[2]:
+                    continue          # a curve runs into the line there: left as it is
+                del pts[io]
+            else:
+                continue
+            changes += 1
+            again = True
+            break
+        if again:
+            continue
+        n = len(pts)
+        for i in range(n):
+            a, p, b = pts[i - 1], pts[i], pts[(i + 1) % n]
+            if not (a[2] and p[2] and b[2]):
+                continue
+            u = (p[0] - a[0], p[1] - a[1])
+            v = (b[0] - p[0], b[1] - p[1])
+            lu, lv = math.hypot(*u), math.hypot(*v)
+            if lu == 0 or lv == 0:
+                continue
+            if (u[0] * v[0] + u[1] * v[1]) / (lu * lv) < -0.999 and abs(u[0] * v[1] - u[1] * v[0]) / (lu * lv) < 0.02:
+                del pts[i]
+                changes += 1
+                again = True
+                break
+    area = sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(len(pts)))
+    if len(pts) < 3 or abs(area) < 2:
+        return [], changes + 1
+    return pts, changes
+
+
+def clean_outlines(tt):
+    """Run clean_contour over every simple glyph of `tt`. Returns {glyph: changes}."""
+    glyf = tt['glyf']
+    done = {}
+    for name in tt.getGlyphOrder():
+        g = glyf[name]
+        if g.isComposite() or g.numberOfContours <= 0:
+            continue
+        coords, ends, flags = list(g.coordinates), list(g.endPtsOfContours), list(g.flags)
+        new_pts, new_ends, total, start = [], [], 0, 0
+        for e in ends:
+            pts = [(coords[i][0], coords[i][1], flags[i] & 1) for i in range(start, e + 1)]
+            start = e + 1
+            pts, c = clean_contour(pts)
+            total += c
+            if pts:
+                new_pts += pts
+                new_ends.append(len(new_pts) - 1)
+        if not total:
+            continue
+        g.coordinates = GlyphCoordinates([(p[0], p[1]) for p in new_pts])
+        g.flags = array.array('B', [1 if p[2] else 0 for p in new_pts])
+        g.endPtsOfContours = new_ends
+        g.numberOfContours = len(new_ends)
+        g.program = ttProgram.Program()
+        g.program.fromBytecode(b'')
+        g.recalcBounds(glyf)
+        tt['hmtx'][name] = (tt['hmtx'][name][0], getattr(g, 'xMin', 0))
+        done[name] = total
+    return done
+
+
 def _put(tt, name, path, width):
     pen = TTGlyphPen(None)
     # cubics (the a's corner) into quadratics closely: a quadratic spline is only

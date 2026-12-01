@@ -146,6 +146,7 @@ def build(style, redraw):
     eased = modify.ease_corners(tt, skip)
     faired = modify.fair_outlines(tt, skip)
     figured = figures.figures(tt, style)
+    cleaned = modify.clean_outlines(tt)
     rename(tt)
     out = ROOT / 'fonts' / 'ttf' / f'{PS_FAMILY}-{style}.ttf'
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -156,7 +157,7 @@ def build(style, redraw):
     tt.save(web)
     print(f'{out.name}: {len(added)} glyphs added, {kerned} Greek letters kerned, '
           f'{len(eased)} corners eased, {len(faired)} outlines smoothed; moved {spaced}, dashes opened {dashed}; '
-          f'figures {figured}')
+          f'figures {figured}; {len(cleaned)} outlines cleaned')
 
 
 if __name__ == '__main__':
