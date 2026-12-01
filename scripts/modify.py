@@ -729,6 +729,9 @@ SHOULDER_EASE = True     # where a curve meets a straight stem in a crotch (the 
                          # n h m u r, the bowls of b d p q), the curve's move fades out
                          # towards the crotch, so the junction keeps Schibsted's weight
 ROUND_SPAN = 1.5         # how far back (in e) a rounded crossing starts on each side
+CROTCH_EASE = True       # where two curves meet in a crotch (6 9 ð, the foot of a, &), both
+                         # curves' moves fade out towards it, as SHOULDER_EASE does where a
+                         # curve meets a stem: the crotch stays at Schibsted's point
 
 
 def _casteljau(P, u):
@@ -865,7 +868,7 @@ def _ease_chain(pieces, moved, chain, shift, fwd, N=64):
                           (P3[0] - a1 * t1[0], P3[1] - a1 * t1[1]), P3])
 
 
-def erode_x(p, e):
+def erode_x(p, e, crotch_ease=None):
     """Thin `p` horizontally by `e` on each side: verticals lose 2e, horizontals
     nothing. Each piece of outline between horizontal tangents moves sideways by
     e, inward, as a whole, so its shape and curvature are kept exactly and the
@@ -881,6 +884,8 @@ def erode_x(p, e):
         moves by its own e and the curve is cut or carried on to meet it, so the
         cut keeps its angle;
       - a horizontal straight edge just follows the pieces at its ends."""
+    if crotch_ease is None:
+        crotch_ease = CROTCH_EASE
     p = simplify(p)                            # no overlaps; ink to the left of every contour
     out = pathops.Path()
     pen = out.getPen()
@@ -909,24 +914,31 @@ def erode_x(p, e):
         sh = [shift_of(pc) for pc in pieces]
         moved = [(k, [(q[0] + (s or 0.0), q[1]) for q in P]) for (k, P), s in zip(pieces, sh)]
         blends = {}                            # node index -> cubic joining the two sides
-        if SHOULDER_EASE:
+        if SHOULDER_EASE or crotch_ease:
             for i in range(n):
                 a, b = (i - 1) % n, i
-                if (pieces[a][0] == 'l') == (pieces[b][0] == 'l'):
+                la, lb = pieces[a][0] == 'l', pieces[b][0] == 'l'
+                if la and lb or la != lb and not SHOULDER_EASE or la == lb and not crotch_ease:
                     continue
                 if sh[a] is None or sh[b] is None or sh[a] == sh[b]:
                     continue
                 ta = _tangent_at(pieces[a][0], pieces[a][1], True)
                 tb = _tangent_at(pieces[b][0], pieces[b][1], False)
-                if ta[0] * tb[1] - ta[1] * tb[0] >= 0:
+                cr = ta[0] * tb[1] - ta[1] * tb[0]
+                if cr >= 0:
                     continue                   # not an inside corner
-                fwd = pieces[b][0] != 'l'      # the curve runs away from the crotch
-                s0 = sh[b] if fwd else sh[a]
-                chain, j = [], (b if fwd else a)
-                while pieces[j][0] != 'l' and sh[j] == s0 and len(chain) < n - 1:
-                    chain.append(j)
-                    j = (j + 1) % n if fwd else (j - 1) % n
-                _ease_chain(pieces, moved, chain, s0, fwd)
+                if la == lb and abs(cr) < 0.035:
+                    continue                   # the extreme of a counter: blended below
+                # the curve running away from the crotch; between two curves, both
+                for fwd in (True, False):
+                    if lb if fwd else la:
+                        continue
+                    s0 = sh[b] if fwd else sh[a]
+                    chain, j = [], (b if fwd else a)
+                    while pieces[j][0] != 'l' and sh[j] == s0 and len(chain) < n - 1:
+                        chain.append(j)
+                        j = (j + 1) % n if fwd else (j - 1) % n
+                    _ease_chain(pieces, moved, chain, s0, fwd)
         for i in range(n):
             a, b = (i - 1) % n, i
             sa, sb = sh[a], sh[b]
@@ -1417,7 +1429,8 @@ def _thinned(f, ch):
     in Bold)."""
     p = f.path(ch)
     if f.erode:
-        p = erode_x(p, f.erode + f.extra_erode.get(f.name(ch), 0))
+        # the notch of m is drawn by the recipe on the old crotch rule (0.3.9)
+        p = erode_x(p, f.erode + f.extra_erode.get(f.name(ch), 0), crotch_ease=False)
     return p
 
 
