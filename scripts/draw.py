@@ -23,6 +23,7 @@ from geometry import (BUTT, JOIN_MITER, Skeleton, bounds, ellipse_ring, glyph_pa
 
 BIG = 10000
 LAMBDA_SLANT = 0.6          # share of the italic slant that λ keeps
+DIAMETER_SIZE = 1.0         # ⌀: the circle's height as a share of the figures' (0 with overshoot)
 
 
 class Font:
@@ -712,6 +713,54 @@ def r_triangle(f):
     return f.fit(out, f.SBd, f.SBd)
 
 
+def _struck(f):
+    """The slash of Ø as it crosses O (upright): unit direction of its axis, centre,
+    width across the axis, and how far it reaches past O along the axis."""
+    O = f.bounds('O')
+    cx, cy = (O[0] + O[2]) / 2, (O[1] + O[3]) / 2
+    side = f.hspan('O', cy)[0][1]
+    mids = []
+    for y in (cy - 0.12 * (O[3] - O[1]), cy + 0.12 * (O[3] - O[1])):
+        inner = [(x, w) for x, w in f.hspan('Ø', y) if O[0] + side < x and x + w < O[2] - side]
+        x, w = inner[0]
+        mids.append((x + w / 2, y, w))
+    (x0, y0, hw), (x1, y1, _) = mids
+    L = math.hypot(x1 - x0, y1 - y0)
+    u = ((x1 - x0) / L, (y1 - y0) / L)
+
+    def reach(ch):                     # furthest the outline goes along the axis, from the centre
+        from fontTools.pens.recordingPen import RecordingPen
+        rec = RecordingPen()
+        f.path(ch).draw(rec)
+        pts = [a for _, args in rec.value for a in args if a]
+        return max((q[0] - cx) * u[0] + (q[1] - cy) * u[1] for q in pts)
+    return u, (cx, cy), hw * abs(u[1]), reach('Ø') - reach('O')
+
+
+def r_diameter(f):
+    """⌀ (diameter sign), for sizes beside figures: a circle as tall as the
+    figures (overshooting as 0 does) in the weights of 0, its sides and its top,
+    struck through as O is in Ø: the slash at Ø's angle and width, through the
+    centre, square-ended, reaching as far past the circle as Ø's reaches past O.
+    Spaced like 0."""
+    z = f.bounds('zero')
+    R = (z[3] - z[1]) / 2 * DIAMETER_SIZE
+    y0, y1 = (z[1] + z[3]) / 2 - R, (z[1] + z[3]) / 2 + R
+    zc = (z[0] + z[2]) / 2
+    side = f.hspan('zero', (y0 + y1) / 2)[0][1]
+    top = f.vspan('zero', zc)[-1][1]
+    cx, cy = R, y0 + R
+    ring = ellipse_ring(cx - R, y0, cx + R, y1, side, top)
+    u, _, w, over = _struck(f)
+    n = (-u[1], u[0])
+    L = R + over
+    sl = polygon(*[(cx + a * L * u[0] + b * w / 2 * n[0], cy + a * L * u[1] + b * w / 2 * n[1])
+                   for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    dx = f.lsb('zero') - f.shift - (cx - R)
+    out = move(union(ring, sl), dx)
+    return out, round(2 * R + f.lsb('zero') + f.rsb('zero'))
+
+
 # name -> (unicode, recipe or alias base)
 GLYPHS = {
     # Greek capitals that are Latin letters
@@ -743,6 +792,7 @@ GLYPHS = {
     'uni21D2': (0x21D2, r_implies), 'uni21D4': (0x21D4, r_iff),
     'uni221D': (0x221D, r_propto), 'uni2225': (0x2225, r_parallel),
     'uni2220': (0x2220, r_angle), 'uni25B3': (0x25B3, r_triangle),
+    'uni2300': (0x2300, r_diameter),
 }
 
 
