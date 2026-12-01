@@ -1793,9 +1793,12 @@ def round_smooth(g):
 
 FAIR_KINK = (0.5, 10.0)  # smooth points turning this much (degrees) are straightened
 FAIR_STEP = 2.5          # curvature steps this big (times the x-height) are evened out
-FAIR_CORNER = (30.0, 12) # a point turning this many degrees between two curves whose handles
-                         # are at least this many units long is a corner (a crotch) and keeps
-                         # it; shorter handles are a tiny turn left by the thinning, smoothed
+FAIR_CORNER = ((30.0, 12), (120.0, 3))
+                         # (degrees, units): a point between two curves that turns at least
+                         # this much with handles at least this long is a corner (a crotch)
+                         # and keeps it. A sharp crotch keeps it with short handles too; a
+                         # gentler turn on short handles is a tiny turn left by the thinning
+                         # or by rounding, and is smoothed
 
 
 def _quad_k(p0, c, p1, at_end):
@@ -1867,8 +1870,9 @@ def fair_contour(pts, xh):
         a, b = pts[i - 1], pts[(i + 1) % n]
         keep = pts[i] if on is True else None
         u, v = (x - a[0], y - a[1]), (b[0] - x, b[1] - y)
-        corner = (min(math.hypot(*u), math.hypot(*v)) >= FAIR_CORNER[1]
-                  and abs(_turn(u, v)) >= FAIR_CORNER[0])  # a crotch between two curves: keep it
+        hl = min(math.hypot(*u), math.hypot(*v))
+        corner = hl > 0 and any(abs(_turn(u, v)) >= deg and hl >= units
+                                for deg, units in FAIR_CORNER)  # a crotch: keep it
         if not a[2] and not b[2] and not corner:
             p0, p1 = on_before(i - 1), pts[(i + 2) % n]
             if p0[2] and p1[2]:
