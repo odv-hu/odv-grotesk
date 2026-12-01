@@ -133,8 +133,10 @@ def build(style, redraw):
     if redraw or not ufo_path.exists():
         draw.draw(src, ufo_path)
     tt = TTFont(src)
-    modify.modify(tt, draw.Font(src), src)
+    base = draw.Font(src)
+    modify.modify(tt, base, src)
     added = merge(tt, ufoLib2.Font.open(ufo_path))
+    modify.thin_added(tt, base, added)
     accented = accents.accents(tt)
     kerned = kern.kern(tt, accented)
     spaced = space.space(tt)
