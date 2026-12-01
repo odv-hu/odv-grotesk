@@ -2074,59 +2074,6 @@ def fair_outlines(tt, skip=()):
 
 # ---------- clean outlines (issue #29) ----------
 
-CLEAN_MOVE = 8            # font units the control point before a degenerate one may slide
-CLEAN_DEV = 3.0           # most the outline may move to stay smooth there, in font units
-
-
-def _quad_pts(a, c, b, n=48):
-    return [((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0],
-             (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]) for t in (i / n for i in range(n + 1))]
-
-
-def _poly_dev(A, B):
-    """Largest distance from a point of polyline A to polyline B."""
-    def seg(p, a, b):
-        vx, vy = b[0] - a[0], b[1] - a[1]
-        L = vx * vx + vy * vy
-        t = 0.0 if L == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / L))
-        return math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vy)
-    return max(min(seg(p, B[i], B[i + 1]) for i in range(len(B) - 1)) for p in A)
-
-
-def _smooth_join(a0, a_on, r, p):
-    """A curve from a0 with control point r runs into the straight line r-p at its
-    middle (where the implied on-curve point was). Find an on-curve point q and a
-    control point r2 in whole units with r2, q, p exactly on one line, so the
-    curve runs into the line without a kink, moving the outline least: r2 may
-    slide along the curve's own direction at a0 (when a0 is an on-curve point,
-    so the curve keeps its direction there), q is a lattice point of the line
-    r2-p. Returns (r2, q), or None if nothing moves the outline by less than
-    CLEAN_DEV."""
-    m = ((r[0] + p[0]) / 2, (r[1] + p[1]) / 2)
-    orig = _quad_pts(a0, r, m) + [p]
-    steps = [(0, 0)]
-    if a_on:
-        dx, dy = int(r[0] - a0[0]), int(r[1] - a0[1])
-        g = math.gcd(abs(dx), abs(dy)) or 1
-        sx, sy = dx // g, dy // g
-        kmax = int(CLEAN_MOVE / (math.hypot(sx, sy) or 1))
-        steps = [(k * sx, k * sy) for k in range(-kmax, kmax + 1)]
-    best = None
-    for ox, oy in steps:
-        r2 = (r[0] + ox, r[1] + oy)
-        dx, dy = int(p[0] - r2[0]), int(p[1] - r2[1])
-        g = math.gcd(abs(dx), abs(dy))
-        for k in range(1, g):
-            q = (r2[0] + k * dx // g, r2[1] + k * dy // g)
-            if math.hypot(q[0] - m[0], q[1] - m[1]) > 0.35 * math.hypot(dx, dy):
-                continue
-            new = _quad_pts(a0, r2, q) + [p]
-            dev = max(_poly_dev(orig, new), _poly_dev(new, orig))
-            if dev <= CLEAN_DEV and (best is None or dev < best[0]):
-                best = (dev, r2, q)
-    return None if best is None else best[1:]
-
-
 def clean_contour(pts):
     """Take out what the reshaping leaves that encloses nothing, as (x, y, on)
     points: two points in one place, and on-curve points where the outline runs
@@ -2134,12 +2081,9 @@ def clean_contour(pts):
     the number of changes.
 
       - two on-curve points in one place: one goes;
-      - an off-curve point on top of the on-curve point beside it: the piece it
-        controls is a straight line. If the point on its other side is on-curve,
-        the off-curve point just goes; if it is off-curve, the curve before runs
-        into that line, and the off-curve point becomes an on-curve point on the
-        line near its middle, where the implied point was (_smooth_join keeps
-        the join free of a kink);
+      - an off-curve point on top of the on-curve point beside it, with an
+        on-curve point on its other side: the piece it controls is a straight
+        line, and the off-curve point goes;
       - an on-curve point between two on-curve points, where the outline
         turns back on itself (a spur), goes."""
     pts = [(int(p[0]), int(p[1]), bool(p[2])) for p in pts]
@@ -2159,20 +2103,9 @@ def clean_contour(pts):
                     io, r = i, pts[(i - 1) % n]
                 else:                 # on p, then off q: q's other neighbour is after it
                     io, r = (i + 1) % n, pts[(i + 2) % n]
-                if r[2]:
-                    del pts[io]
-                else:
-                    ir = (io - 1) % n if q[2] else (io + 1) % n          # r's index
-                    a = pts[(ir - 1) % n] if q[2] else pts[(ir + 1) % n]  # the point beyond r
-                    a0 = a if a[2] else ((a[0] + r[0]) / 2, (a[1] + r[1]) / 2)
-                    sj = _smooth_join(a0, a[2], r, p)
-                    if sj is None:
-                        m = ((r[0] + p[0]) / 2, (r[1] + p[1]) / 2)
-                        pts[io] = (otRound(m[0]), otRound(m[1]), True)
-                    else:
-                        (rx, ry), (x, y) = sj
-                        pts[ir] = (rx, ry, False)
-                        pts[io] = (x, y, True)
+                if not r[2]:
+                    continue          # a curve runs into the line there: left as it is
+                del pts[io]
             else:
                 continue
             changes += 1
