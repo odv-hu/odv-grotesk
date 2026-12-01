@@ -12,6 +12,36 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.3.12 (2026-12-01)
+- Added ⌀ (diameter sign, U+2300): a circle as tall as the figures, in the
+  weights of 0 (its sides and its top), struck through as O is in Ø (the
+  slash at Ø's angle and width, through the centre, square-ended, reaching
+  as far past the circle as Ø's reaches past O). Spaced like 0.
+- Medium, Bold and their italics: the added Greek and maths glyphs are
+  thinned like the rest of the font. They kept Schibsted's weights and were
+  heavier than the Latin letters beside them (in Bold, σ's sides 312 units
+  against o's 266; now 266, and Θ as O). 48 glyphs in each of these styles.
+  The maths operators (∧ ∨ ∩ ∪ ⊂ and the like) now have thinner verticals
+  than horizontals, like + and =.
+- Crotches between two curves are no longer filled in. The smoothing pass
+  slid every point between two curves onto the line of its handles,
+  crotches included, which pulled them 50-70 units into the white: Italic
+  a d u α μ, Medium Italic a g ª α μ @, Medium @, Bold Italic g. A point
+  that turns 30 degrees or more (handles of 12 units or more), or 120
+  degrees or more (3 units or more), is now left as a corner; in Italic the
+  crotches are Schibsted's again.
+- Thinned styles: where two curves meet in a crotch, both curves' moves now
+  fade out towards it, as at the shoulders since 0.3.7, so the crotch is
+  Schibsted's point, at his angle, instead of being carried on deeper (Bold
+  6 and 9: 77 and 72 units) or joined by a flat (Bold ð). ð 6 9 (with their
+  equal-width, circled and numerator forms), a æ œ ª α μ @ & ∂ ∞, g in Bold
+  and Bold Italic, the italic d u m, ③ and the numerator 3 in Bold Italic.
+  The upright m keeps its notch.
+- Outlines: points that enclosed nothing are taken out (two points in one
+  place, a control point on top of its on-curve point, a point where the
+  outline turned back on itself, and an empty contour in Bold Italic g).
+  Nothing moves.
+
 0.3.11 (2026-11-26)
 - Figures are equal width by default (they were proportional), so columns
   of numbers line up in programs that apply no OpenType features, such as
