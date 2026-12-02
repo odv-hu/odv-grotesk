@@ -12,6 +12,22 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.3.13 (2026-12-02)
+- Medium, Bold and their italics: the tip of the &'s lower counter is a
+  point again, as Schibsted draws it, not a flat (46 units wide in Bold).
+  An inside corner between a short straight edge and a long one now meets in
+  a point; the crotches of v A K M and the circumflex keep their short flats.
+  Also Bold Ψ and Medium $ ∉.
+- Medium, Bold and their italics: eased curves follow their outline. Where a
+  curve's move fades out towards a crotch (the shoulders, the bowls, the
+  crotches between two curves), each piece was written as one cubic, and some
+  strayed: the inside of the &'s arm ran straight and then bent near the top,
+  and Bold g, $ and a were up to 16, 14 and 8 units inside. Such a piece is
+  now split in two, with no step in curvature, and where it would curl on its
+  way into a straight edge it is carried on along its own direction. Small
+  changes (2-5 units) in Bold b d p q r and Bold Italic n h m, where the
+  shoulders run into the stem.
+
 0.3.12 (2026-12-01)
 - Added ⌀ (diameter sign, U+2300): a circle as tall as the figures, in the
   weights of 0 (its sides and its top), struck through as O is in Ø (the
