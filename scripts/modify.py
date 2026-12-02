@@ -723,6 +723,9 @@ def r_t(f):
 BLEND_SPAN = 2.5         # an extreme's blend reaches this many e to either side
 ROUND_CROSSINGS = False  # round off the short flats at inside corners that involve a curve
 CROTCH_MEET = True       # inside corners with a curve: the moved sides meet in a point again
+LINE_MEET = 0.25         # inside corners between two straight edges where one is shorter than
+                         # this fraction of the other: the sides meet in a point too, not in a
+                         # flat (0: off)
 MEET_CAP = 2.0           # two curves that do not meet along their own course are carried on
                          # in straight lines, if they meet within this many times the gap
 SHOULDER_EASE = True     # where a curve meets a straight stem in a crotch (the shoulders of
@@ -734,6 +737,11 @@ CROTCH_EASE = True       # where two curves meet in a crotch (6 9 ð, the foot o
                          # curve meets a stem: the crotch stays at Schibsted's point
 
 
+def _short_into_long(A, B):
+    la, lb = math.dist(*A), math.dist(*B)
+    return min(la, lb) < LINE_MEET * max(la, lb)
+
+
 def _casteljau(P, u):
     """Split a Bezier at u (any u, also outside 0..1): the parts before and after."""
     pts = [tuple(q) for q in P]
@@ -743,6 +751,16 @@ def _casteljau(P, u):
         left.append(pts[0])
         right.append(pts[-1])
     return left, right[::-1]
+
+
+def _curls(Q, u, at_end):
+    """Whether the cubic Q, continued to u past its end, bends at more than twice
+    its curvature at that end."""
+    def k(v):
+        _, d1, d2 = _bez('c', Q, v)
+        n = math.hypot(*d1)
+        return abs(d1[0] * d2[1] - d1[1] * d2[0]) / n ** 3 if n else 0.0
+    return k(u) > 2 * k(1.0 if at_end else 0.0) + 1e-6
 
 
 def _meet_line(kind, Q, L0, t, at_end, reach=0.5):
@@ -764,6 +782,19 @@ def _meet_line(kind, Q, L0, t, at_end, reach=0.5):
             break
     if not (-reach < u < 1 + reach) or abs(g(u)) > 1e-3:
         return None
+    if kind == 'c' and not 0.0 <= u <= 1.0 and _curls(Q, u, at_end):
+        # carried on: where an eased curve's cubic would curl if continued as it is
+        # (the inside of the &'s arm), it is continued along its end direction
+        # instead, its end handle lengthened
+        E, H = (Q[-1], Q[-2]) if at_end else (Q[0], Q[1])
+        d = (E[0] - H[0], E[1] - H[1])
+        den = d[0] * t[1] - d[1] * t[0]
+        if abs(den) > 1e-9:
+            s = -((E[0] - L0[0]) * t[1] - (E[1] - L0[1]) * t[0]) / den
+            if s > 0:
+                X = (E[0] + s * d[0], E[1] + s * d[1])
+                Q = [tuple(q) for q in Q]
+                return Q[:-1] + [X] if at_end else [X] + Q[1:]
     left, right = _casteljau(Q, u)
     return left if at_end else right
 
@@ -826,12 +857,13 @@ def _tangent_at(kind, P, at_end):
     return _jet(kind, P, 1.0 if at_end else 0.0)[1]
 
 
-def _ease_chain(pieces, moved, chain, shift, fwd, N=64):
+def _ease_chain(pieces, moved, chain, shift, fwd, N=64, bad=None):
     """Move the curve pieces `chain` (listed from a crotch outwards) sideways by `shift`
     times smoother(distance from the crotch / length of the chain), instead of by all of
     it: nothing at the crotch, all of it at the far end, with no step in direction or
     curvature anywhere. Each piece is written as one cubic matching position,
-    direction and curvature of the moved curve at its ends."""
+    direction and curvature of the moved curve at its ends; pieces whose cubic strays
+    more than EASE_FIT_TOL from the moved curve are added to `bad`."""
     samples, lengths = [], []
     for j in chain:
         k, P = pieces[j]
@@ -864,8 +896,21 @@ def _ease_chain(pieces, moved, chain, shift, fwd, N=64):
         P0, P3 = q[0], q[-1]
         chord = math.hypot(P3[0] - P0[0], P3[1] - P0[1])
         a0, a1 = fair.cubic_g2(P0, t0, k0, P3, t1, k1, chord / 3)
-        moved[j] = ('c', [P0, (P0[0] + a0 * t0[0], P0[1] + a0 * t0[1]),
-                          (P3[0] - a1 * t1[0], P3[1] - a1 * t1[1]), P3])
+        C = [P0, (P0[0] + a0 * t0[0], P0[1] + a0 * t0[1]),
+             (P3[0] - a1 * t1[0], P3[1] - a1 * t1[1]), P3]
+        if bad is not None and _fit_error(C, q) > EASE_FIT_TOL:
+            bad.add(j)                     # one cubic cannot follow it: split, try again
+        moved[j] = ('c', C)
+
+
+EASE_FIT_TOL = 1.5       # font units an eased curve's cubic may stray from it before the
+                         # piece is split in two (the inside of the &'s arm, the g's ear)
+
+
+def _fit_error(C, q, n=200):
+    """Largest distance from the points `q` to the cubic `C`."""
+    pts = [_bez('c', C, i / n)[0] for i in range(n + 1)]
+    return max(min(math.dist(a, b) for b in pts) for a in q)
 
 
 def erode_x(p, e, crotch_ease=None):
@@ -911,34 +956,48 @@ def erode_x(p, e, crotch_ease=None):
                 return None                    # horizontal: follows its neighbours
             return -e if t[1] > 0 else e       # outward normal (ty, -tx)
 
-        sh = [shift_of(pc) for pc in pieces]
-        moved = [(k, [(q[0] + (s or 0.0), q[1]) for q in P]) for (k, P), s in zip(pieces, sh)]
-        blends = {}                            # node index -> cubic joining the two sides
-        if SHOULDER_EASE or crotch_ease:
-            for i in range(n):
-                a, b = (i - 1) % n, i
-                la, lb = pieces[a][0] == 'l', pieces[b][0] == 'l'
-                if la and lb or la != lb and not SHOULDER_EASE or la == lb and not crotch_ease:
-                    continue
-                if sh[a] is None or sh[b] is None or sh[a] == sh[b]:
-                    continue
-                ta = _tangent_at(pieces[a][0], pieces[a][1], True)
-                tb = _tangent_at(pieces[b][0], pieces[b][1], False)
-                cr = ta[0] * tb[1] - ta[1] * tb[0]
-                if cr >= 0:
-                    continue                   # not an inside corner
-                if la == lb and abs(cr) < 0.035:
-                    continue                   # the extreme of a counter: blended below
-                # the curve running away from the crotch; between two curves, both
-                for fwd in (True, False):
-                    if lb if fwd else la:
+        for _attempt in range(4):
+            sh = [shift_of(pc) for pc in pieces]
+            moved = [(k, [(q[0] + (s or 0.0), q[1]) for q in P]) for (k, P), s in zip(pieces, sh)]
+            bad = set()
+            if SHOULDER_EASE or crotch_ease:
+                for i in range(n):
+                    a, b = (i - 1) % n, i
+                    la, lb = pieces[a][0] == 'l', pieces[b][0] == 'l'
+                    if la and lb or la != lb and not SHOULDER_EASE or la == lb and not crotch_ease:
                         continue
-                    s0 = sh[b] if fwd else sh[a]
-                    chain, j = [], (b if fwd else a)
-                    while pieces[j][0] != 'l' and sh[j] == s0 and len(chain) < n - 1:
-                        chain.append(j)
-                        j = (j + 1) % n if fwd else (j - 1) % n
-                    _ease_chain(pieces, moved, chain, s0, fwd)
+                    if sh[a] is None or sh[b] is None or sh[a] == sh[b]:
+                        continue
+                    ta = _tangent_at(pieces[a][0], pieces[a][1], True)
+                    tb = _tangent_at(pieces[b][0], pieces[b][1], False)
+                    cr = ta[0] * tb[1] - ta[1] * tb[0]
+                    if cr >= 0:
+                        continue                   # not an inside corner
+                    if la == lb and abs(cr) < 0.035:
+                        continue                   # the extreme of a counter: blended below
+                    # the curve running away from the crotch; between two curves, both
+                    for fwd in (True, False):
+                        if lb if fwd else la:
+                            continue
+                        s0 = sh[b] if fwd else sh[a]
+                        chain, j = [], (b if fwd else a)
+                        while pieces[j][0] != 'l' and sh[j] == s0 and len(chain) < n - 1:
+                            chain.append(j)
+                            j = (j + 1) % n if fwd else (j - 1) % n
+                        _ease_chain(pieces, moved, chain, s0, fwd, bad=bad)
+            if not bad or _attempt == 3:
+                break
+            # an eased curve one cubic cannot follow: split its piece in two, ease again
+            split = []
+            for j, pc in enumerate(pieces):
+                if j in bad:
+                    l, r = _casteljau(pc[1], 0.5)
+                    split += [(pc[0], l), (pc[0], r)]
+                else:
+                    split.append(pc)
+            pieces = split
+            n = len(pieces)
+        blends = {}                            # node index -> cubic joining the two sides
         for i in range(n):
             a, b = (i - 1) % n, i
             sa, sb = sh[a], sh[b]
@@ -1032,6 +1091,24 @@ def erode_x(p, e, crotch_ease=None):
                             moved[a] = (ka, _casteljau(Pa, uv[0])[0])
                             moved[b] = (kb, _casteljau(Pb, uv[1])[1])
                             moved[b][1][0] = moved[a][1][-1]
+                            met = True
+                if (not met and LINE_MEET and ka == 'l' and kb == 'l'
+                        and _short_into_long(pieces[a][1], pieces[b][1])):
+                    # a short straight edge into a long one (the top tip of the &'s lower
+                    # counter): both carried on along their own course to meet in a point,
+                    # as Schibsted drew it, unless the point would land far off. Crotches
+                    # of two long edges (v A K M, the circumflex) keep their short flat
+                    ea, eb = Pa[-1], Pb[0]
+                    da, db = ta, tb
+                    den = da[0] * db[1] - da[1] * db[0]
+                    if abs(den) > 1e-9:
+                        t = ((eb[0] - ea[0]) * db[1] - (eb[1] - ea[1]) * db[0]) / den
+                        w = ((eb[0] - ea[0]) * da[1] - (eb[1] - ea[1]) * da[0]) / den
+                        gap = math.hypot(eb[0] - ea[0], eb[1] - ea[1])
+                        if t > 0 and w < 0 and max(t, -w) <= MEET_CAP * gap:
+                            X = (ea[0] + t * da[0], ea[1] + t * da[1])
+                            Pa[-1] = X
+                            Pb[0] = X
                             met = True
                 if not met and ROUND_CROSSINGS and (ka != 'l' or kb != 'l'):
                     D = ROUND_SPAN * e
