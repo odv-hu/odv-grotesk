@@ -2199,7 +2199,9 @@ def clean_contour(pts):
         on-curve point on its other side: the piece it controls is a straight
         line, and the off-curve point goes;
       - an on-curve point between two on-curve points, where the outline
-        turns back on itself (a spur), goes."""
+        turns back on itself (a spur), goes;
+      - a straight edge that runs on past its corner and back along itself
+        before it turns into a curve: the doubled-back run goes (`_retrace`)."""
     pts = [(int(p[0]), int(p[1]), bool(p[2])) for p in pts]
     changes = 0
     again = True
@@ -2242,10 +2244,88 @@ def clean_contour(pts):
                 changes += 1
                 again = True
                 break
+        if again:
+            continue
+        for rev in (False, True):
+            q = pts[::-1] if rev else pts
+            cut = _retrace(q)
+            if cut is not None:
+                pts = cut[::-1] if rev else cut
+                changes += 1
+                again = True
+                break
     area = sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(len(pts)))
     if len(pts) < 3 or abs(area) < 2:
         return [], changes + 1
     return pts, changes
+
+
+RETRACE_TOL = 3     # units: how far off its line a doubled-back run may wander
+
+
+def _retrace(pts):
+    """A loop that doubles back in a curve: the outline runs from on-curve point A
+    to a cusp P, turns straight back along itself and then leaves again (the
+    inside of the bowl of the thinned ∉ in Bold, where the thinning of two pieces
+    meets). P and the points after it are taken out up to the last on-curve point
+    C still on the line A-P, so A's piece runs on to C, and C is put on the line
+    between its off-curve neighbours when the outline nearly runs straight through
+    it, so the curve stays smooth. Returns the new points, or None."""
+    n = len(pts)
+    for i in range(n):
+        p = pts[i]
+        if not p[2]:
+            continue
+        a, b = pts[i - 1], pts[(i + 1) % n]
+        if a[2] and b[2]:
+            continue              # three on-curve points: the spur rule above
+        u = (p[0] - a[0], p[1] - a[1])
+        v = (b[0] - p[0], b[1] - p[1])
+        lu, lv = math.hypot(*u), math.hypot(*v)
+        if lu == 0 or lv == 0 or (u[0] * v[0] + u[1] * v[1]) / (lu * lv) > -0.99:
+            continue
+        ia = i - 1                # back to the on-curve point A that starts the edge
+        while not pts[ia % n][2]:
+            ia -= 1
+            if i - ia >= n:
+                return None
+        A = pts[ia % n]
+        d = (p[0] - A[0], p[1] - A[1])
+        ld = math.hypot(*d)
+        if ld == 0:
+            continue
+
+        def on_line(q):
+            w = (q[0] - A[0], q[1] - A[1])
+            t = (w[0] * d[0] + w[1] * d[1]) / (ld * ld)
+            return 0 < t <= 1 and abs(d[0] * w[1] - d[1] * w[0]) / ld <= RETRACE_TOL
+
+        if not all(on_line(pts[k % n]) for k in range(ia + 1, i)):
+            continue              # A's piece is a real curve, not a straight edge
+        ic, k = None, i + 1       # forward from P while the outline stays on the line
+        while k - i < n - 1 and on_line(pts[k % n]):
+            if pts[k % n][2]:
+                ic = k
+            k += 1
+        if ic is None:
+            continue
+        drop = {j % n for j in range(i, ic)}
+        if len(drop) >= n - 2:
+            return None
+        c = ic % n
+        out = [q for j, q in enumerate(pts) if j not in drop]
+        k = out.index(pts[c])
+        e, f = out[k - 1], out[(k + 1) % len(out)]
+        if not e[2] and not f[2]:     # smooth C if the turn there is slight
+            g = (f[0] - e[0], f[1] - e[1])
+            lg = math.hypot(*g)
+            w = (pts[c][0] - e[0], pts[c][1] - e[1])
+            lw = math.hypot(*w)
+            if lg and lw and (w[0] * g[0] + w[1] * g[1]) / (lw * lg) > math.cos(math.radians(10)):
+                t = max(0.0, min(1.0, (w[0] * g[0] + w[1] * g[1]) / (lg * lg)))
+                out[k] = (otRound(e[0] + t * g[0]), otRound(e[1] + t * g[1]), True)
+        return out
+    return None
 
 
 def clean_outlines(tt):
