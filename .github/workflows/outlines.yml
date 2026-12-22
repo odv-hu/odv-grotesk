@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/**'
+      - '.github/workflows/release.yml'
       - 'sources/**'
       - 'tests/**'
       - 'requirements.txt'
@@ -39,6 +40,11 @@ jobs:
       - name: Compare final TrueType outlines and advances
         run: python scripts/check_outlines.py base/fonts/ttf fonts/ttf | tee outlines.txt
         shell: bash
+      - name: Smoke-test release packaging for release branches
+        if: startsWith(github.head_ref, 'release-')
+        run: |
+          python scripts/odvmath.py
+          python scripts/check_package.py "${GITHUB_HEAD_REF#release-}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
