@@ -108,3 +108,11 @@ The Greek letters here are for running text, Keynote and the website.
 SIL Open Font License 1.1, see [OFL.txt](OFL.txt). Changes are logged in [FONTLOG.txt](FONTLOG.txt).
 The original design is © 2023 The Schibsted-Grotesk Project Authors.
 odv Math is under the GUST Font License, as New Computer Modern (© Antonis Tsolomitis, after Computer Modern by Donald E. Knuth) is.
+
+### Comparing Greek spacing
+
+Open the type-proof artifact from Outline checks and choose Greek. The proof embeds both builds. Select a flagged pair to enlarge it, or use the paragraph, word, accent, normalization and equation samples. The measurements use a fixed corpus even while you edit the preview.
+
+To generate the same files locally, install NumPy and HarfBuzz's `hb-shape` command, then run `python3 scripts/weight_proof.py base/fonts/ttf fonts/ttf comparison.html`. The adjacent `comparison.greek.json` contains all pair measurements and style comparisons.
+
+HarfBuzz shapes 2,360 ordered pairs per style with default kerning. At each integer row centre, sampled outlines give the signed horizontal gap and filled intervals confirm contact. Quadratics use 24 steps. A contact is a review flag, including mixed-case stress tests. Very small details can fall between samples. Extra space compares the median gap over 20–80% of x-height with the pair without accents. The report lists gaps over 0.1 em above the control and highlights increases over 0.025 em relative to the base build. These thresholds guide visual review. Ink percentages compare equally weighted lowercase alphabets. The NFC/NFD check compares glyphs, positions and advances after shaping.

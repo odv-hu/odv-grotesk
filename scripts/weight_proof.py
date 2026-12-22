@@ -13,9 +13,9 @@ STYLES = ['Regular', 'Medium', 'Bold', 'Italic', 'MediumItalic', 'BoldItalic']
 JOINS = 'nmhurbdpqa'
 
 
-def paths(font, name):
+def paths(font, name, unslant=True):
     """Sample quadratic segments and retain their actual on-curve junctions."""
-    skew = math.tan(math.radians(-font['post'].italicAngle))
+    skew = math.tan(math.radians(-font['post'].italicAngle)) if unslant else 0
     coords, ends, flags = font['glyf'][name].getCoordinates(font['glyf'])
     start = 0
     for end in ends:
@@ -103,7 +103,8 @@ def measure(font):
 
 
 def build(before, after, out):
-    css, stats, versions = [], [], []
+    import greek_spacing as greek
+    css, stats, versions, report = [], [], [], {}
     for group, folder in enumerate([before, after]):
         results = []
         for i, style in enumerate(STYLES):
@@ -111,15 +112,29 @@ def build(before, after, out):
             with TTFont(path) as font:
                 version = font['name'].getDebugName(5).split(';')[0]
                 results.append(measure(font))
-                print(version, style, results[-1])
+                metrics = greek.inspect_font(font, path, paths)
+                report.setdefault(style, {})['candidate' if group else 'base'] = metrics
+                summary = {k:v for k,v in metrics.items() if k not in ('gaps','loose')}
+                if group:
+                    changes = greek.compare(report[style]['base'], metrics)
+                    report[style]['changes'] = changes
+                    summary.update(changes)
+                    print(style, 'Greek spacing', changes)
+                results[-1]['el'] = summary
             data = base64.b64encode(path.read_bytes()).decode()
             css.append(f'@font-face{{font-family:proof{group};font-weight:{[400,500,700][i%3]};'
                        f'font-style:{"italic" if i>=3 else "normal"};src:url(data:font/ttf;base64,{data})}}')
         stats.append(results)
         versions.append(version.split()[-1])
+    out.with_suffix('.greek.json').write_text(json.dumps(report, ensure_ascii=False))
     root = Path(__file__).resolve().parents[1]
     html = (root/'preview/weights.html').read_text()
-    out.write_text(html.replace('/*FONTS*/','\n'.join(css)).replace('/*STATS*/',json.dumps(stats))
+    samples = [['Paragraph',greek.PROSE,21],
+               ['Words',greek.WORDS,31],
+               ['Accents','Ά Έ Ή Ί Ό Ύ Ώ Ϊ Ϋ\nά έ ή ί ό ύ ώ ϊ ϋ ΐ ΰ',40],
+               ['NFC / NFD','Μαΐου  προΰπαρξη\n'+greek.ud.normalize('NFD','Μαΐου  προΰπαρξη'),31],
+               ['Equations','\n'.join(greek.FORMULAS),32]]
+    out.write_text(html.replace('/*GREEK*/',json.dumps(samples)).replace('/*FONTS*/','\n'.join(css)).replace('/*STATS*/',json.dumps(stats))
                    .replace('/*VERSIONS*/',json.dumps(versions))
                    .replace('<!--LICENSE-->',(root/'OFL.txt').read_text()))
 
