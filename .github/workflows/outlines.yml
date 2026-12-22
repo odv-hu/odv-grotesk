@@ -1,0 +1,46 @@
+name: Outline checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'sources/**'
+      - 'tests/**'
+      - 'requirements.txt'
+      - '.github/workflows/outlines.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+      - name: Build base and proposed fonts
+        run: |
+          python base/scripts/build.py --no-draw &
+          base_pid=$!
+          python scripts/build.py --no-draw
+          wait "$base_pid"
+      - name: Compare final TrueType outlines and advances
+        run: python scripts/check_outlines.py base/fonts/ttf fonts/ttf | tee outlines.txt
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: outline-report
+          path: outlines.txt
