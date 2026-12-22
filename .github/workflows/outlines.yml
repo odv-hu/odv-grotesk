@@ -5,6 +5,7 @@ on:
       - 'scripts/**'
       - '.github/workflows/release.yml'
       - 'sources/**'
+      - 'preview/weights.html'
       - 'tests/**'
       - 'requirements.txt'
       - '.github/workflows/outlines.yml'
@@ -37,11 +38,16 @@ jobs:
           base_pid=$!
           python scripts/build.py --no-draw
           wait "$base_pid"
+      - name: Generate interactive type proof
+        run: python scripts/weight_proof.py base/fonts/ttf fonts/ttf comparison.html
       - uses: actions/upload-artifact@v4
-        if: github.head_ref == 'design/0.4.0-weights-joins'
         with:
-          name: candidate-fonts
-          path: fonts/ttf/*.ttf
+          name: type-proof
+          path: comparison.html
+      - name: Check comparison controls and embedded fonts
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          node tests/proof.cjs comparison.html
       - name: Compare final TrueType outlines and advances
         run: python scripts/check_outlines.py base/fonts/ttf fonts/ttf | tee outlines.txt
         shell: bash
