@@ -35,6 +35,7 @@ article{flex:1;min-width:0;padding:16px 0 22px;overflow:hidden}article+article{b
 <header><h1>odv Grotesk <span>/ Weight study</span></h1><div class="line"><span class="tag">DESIGN PROOF</span><button id="invert">Invert</button><button id="reset">Reset</button></div></header>
 <nav id="presets" aria-label="Text samples"></nav>
 <div class="set" id="elNav" hidden aria-label="Greek samples"></div>
+<button id="noKern" hidden aria-pressed="false">Kerning off</button>
 <textarea rows="2" id="copy" aria-label="Edit comparison text" spellcheck="false"></textarea>
 <div class="tools">
 <div class="set" id="modes" aria-label="Comparison mode"></div>
@@ -52,7 +53,7 @@ article{flex:1;min-width:0;padding:16px 0 22px;overflow:hidden}article+article{b
 <div id="findings"></div>
 <details><summary>How to read these measurements</summary>
 <p>Each row covers all Greek letters paired on either side of the 20 accented letters, including mixed-case stress tests. HarfBuzz applies kerning before measurement. Contact means the two filled outlines touch or overlap on a sampled horizontal line. A negative gap indicates overlapping horizontal extents. Select a pair to compare both versions.</p>
-<p>Extra space compares the median gap across the middle 60% of the x-height with the corresponding unaccented pair. The wider-pair list shows increases above 0.025 em since the base build. Greek and Latin ink percentages compare lowercase alphabets with each letter counted once. NFC and NFD show precomposed and decomposed text.</p>
+<p>Extra space compares the median gap across the middle 60% of the x-height with the corresponding unaccented pair. The table reports kerned distances and both contact counts. The wider-pair list shows increases above 0.025 em since the base build. Greek and Latin ink percentages compare lowercase alphabets with each letter counted once. NFC and NFD show precomposed and decomposed text.</p>
 </details></section>
 <details id="diagnostics" open><summary>Measurements &nbsp; <span class="meta">Select a letter to inspect its join</span></summary>
 <div class="scroll"><table id="numbers"></table></div>
@@ -63,7 +64,7 @@ article{flex:1;min-width:0;padding:16px 0 22px;overflow:hidden}article+article{b
 <script>
 const stats=/*STATS*/, $=id=>document.getElementById(id);
 const greekSamples=/*GREEK*/;
-let elIndex=0;
+let elIndex=0, noKern=false;
 const samples=[
  ['Headings','Épületgépészet\nHőátbocsátás',44],
  ['Running text','A külső fal hőátbocsátási tényezője a rétegrendtől és a hőhidak hatásától függ. A csomópontok mentén a hőáramsűrűség jelentősen eltérhet a falszakasz közepén mért értéktől.',18],
@@ -93,7 +94,7 @@ function greekReport(weights){
  const table=$('elTable'),findings=$('findings');findings.replaceChildren();
  const info=stats[1][0].el;
  $('elNote').textContent=info.pairs.toLocaleString('en-US')+' fixed pairs per style · '+info.upm+' units/em · Select any pair below to enlarge it. Editing the text changes the preview only.';
- table.innerHTML='<thead><tr><th>Build / style</th><th>Greek ink</th><th>Latin ink</th><th>NFC = NFD</th><th>Contacts</th><th>Sample contacts</th><th>Min. gap</th><th>Max. extra</th></tr></thead><tbody></tbody>';
+ table.innerHTML='<thead><tr><th>Build / style</th><th>Greek ink</th><th>Latin ink</th><th>NFC = NFD</th><th>Contacts on / off</th><th>Sample contacts</th><th>Min. gap</th><th>Max. extra</th></tr></thead><tbody></tbody>';
  function button(parent,text,w){
   const b=document.createElement('button');b.textContent=text;b.lang='el';
   b.onclick=()=>inspectPair(text,w);parent.append(b)
@@ -103,13 +104,13 @@ function greekReport(weights){
   for(const g of [order,1-order]){
    const m=stats[g][k].el,r=table.tBodies[0].insertRow();
    r.innerHTML='<td class="'+(g?'new':'old')+'">'+versions[g]+' '+style+'</td>';
-   for(const v of [m.greek+'%',m.latin+'%',(m.normalized-m.mismatches.length)+' / '+m.normalized,m.contacts.length,m.sampleContacts.length])r.insertCell().textContent=v;
+   for(const v of [m.greek+'%',m.latin+'%',(m.normalized-m.mismatches.length)+' / '+m.normalized,m.contacts.length+' / '+m.plainContacts.length,m.sampleContacts.length])r.insertCell().textContent=v;
    for(const [text,value] of [[m.closest,m.minGap],[m.widest,m.maxExtra]]){
     const c=r.insertCell();button(c,text,w);c.append(' '+Math.round(value))
    }
   }
   const m=stats[1][k].el;
-  for(const [label,pairs] of [['New contacts',m.newContacts],['Wider pairs',m.wider],['Existing lowercase contacts',m.contacts.filter(t=>t===t.toLowerCase()&&!m.newContacts.includes(t))],['Encoding differences',m.mismatches]]){
+  for(const [label,pairs] of [['New contacts',m.newContacts],['Cleared lowercase pairs',stats[0][k].el.contacts.filter(t=>t===t.toLowerCase()&&!m.contacts.includes(t))],['Wider pairs',m.wider],['Existing lowercase contacts',m.contacts.filter(t=>t===t.toLowerCase()&&!m.newContacts.includes(t))],['Encoding differences',m.mismatches]]){
    if(!pairs.length)continue;
    const box=document.createElement('div'),title=document.createElement('strong');
    title.textContent=style+' · '+label+' ('+pairs.length+')';box.append(title);
@@ -128,7 +129,8 @@ function draw(){
  $('px').value=$('size').value+' px';
  let weights=+$('weight').value<0?[0,1,2]:[+$('weight').value];
  const greek=selected===greekIndex;
- $('elNav').hidden=$('elReport').hidden=!greek;$('diagnostics').hidden=greek;
+ $('noKern').hidden=$('elNav').hidden=$('elReport').hidden=!greek;
+ $('noKern').setAttribute('aria-pressed',noKern);$('diagnostics').hidden=greek;
  $('copy').lang=greek?'el':'';
  if(greek){buttons('elNav',greekSamples.map(s=>s[0]),elIndex,greekText);greekReport(weights)}
  const letters=Object.keys(stats[0][0].joins),proof=$('proof');proof.replaceChildren();
@@ -144,7 +146,7 @@ function draw(){
    const panel=document.createElement('article');pair.append(panel);
    panel.innerHTML='<div class="line">'+label(g)+(mode===1?label(1-g):'')+'<strong>'+style+'</strong><span class="meta push">'+(mode===1?'Shared ink appears darker on white':greek?m.el.greek.toFixed(2)+'% Greek ink':m.ink.toFixed(2)+'% ink &nbsp; / &nbsp; '+m.stem+' units')+'</span></div>';
    const block=document.createElement('div');block.className='sample';if(greek)block.lang='el';panel.append(block);
-   block.style.fontSize=$('size').value+'px';block.style.fontWeight=[400,500,700][w];block.style.fontStyle=it?'italic':'normal';
+   block.style.fontKerning=greek&&noKern?'none':'normal';block.style.fontSize=$('size').value+'px';block.style.fontWeight=[400,500,700][w];block.style.fontStyle=it?'italic':'normal';
    for(const j of (mode===1?[g,1-g]:[g])){
     const d=document.createElement('div');d.textContent=$('copy').value;d.style.fontFamily='proof'+j;
     if(mode===1){d.className=j?'new':'old';d.style.opacity=Math.min(1,(j===g?100-$('blend').value:+$('blend').value)/50)}
@@ -158,7 +160,8 @@ for(const id of ['weight','size','blend'])$(id).oninput=draw;
 $('italic').onclick=()=>{it=!it;draw()};
 $('swap').onclick=()=>{order=1-order;draw()};
 $('invert').onclick=()=>{$('invert').setAttribute('aria-pressed',document.body.classList.toggle('dark'))};
-$('reset').onclick=()=>{mode=order=0;it=false;$('weight').value=-1;$('blend').value=50;document.body.classList.remove('dark');$('invert').setAttribute('aria-pressed',false);sample(0)};
+$('noKern').onclick=()=>{noKern=!noKern;draw()};
+$('reset').onclick=()=>{noKern=false;mode=order=0;it=false;$('weight').value=-1;$('blend').value=50;document.body.classList.remove('dark');$('invert').setAttribute('aria-pressed',false);sample(0)};
 sample(location.hash==="#greek"?greekIndex:0);
 Promise.all([...document.fonts].map(face=>face.load())).catch(()=>{$('proof').textContent='The embedded fonts could not load. Download this HTML file and open it in a browser.'});
 </script>

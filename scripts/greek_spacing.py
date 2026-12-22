@@ -24,9 +24,9 @@ EXAMPLES = list(ACCENTS) + WORDS.split() + [PROSE]
 NFD = [ud.normalize('NFD', word) for word in EXAMPLES]
 
 
-def shape(path, strings):
+def shape(path, strings, kerning=True):
     out = subprocess.run(['hb-shape', str(path), '--no-glyph-names', '-O', 'json',
-                          '--language=el'], text=True, input='\n'.join(strings)+'\n',
+                          '--language=el', '--features=kern='+str(int(kerning))], text=True, input='\n'.join(strings)+'\n',
                          capture_output=True, check=True)
     return {s: json.loads(line) for s, line in zip(strings, out.stdout.splitlines(), strict=True)}
 
@@ -67,6 +67,7 @@ def ink_spans(lines, y):
 def inspect_font(font, path, paths):
     strings = sorted(set(PAIRS+CONTROLS+EXAMPLES+NFD+FORMULAS))
     runs = shape(path, strings)
+    plain = shape(path, PAIRS, kerning=False)
     if any(g['g']==0 for run in runs.values() for g in run):
         raise ValueError(f'Missing glyph in Greek samples for {path}')
     upm = font['head'].unitsPerEm
@@ -88,8 +89,8 @@ def inspect_font(font, path, paths):
         return ink_spans(outlines(gid),ys[row])
 
     @lru_cache(None)
-    def gap(pair):
-        a,b = runs[pair]
+    def gap(pair, kerning=True):
+        a,b = (runs if kerning else plain)[pair]
         if a['dy'] or b['dy'] or a['ay']:
             raise ValueError(f'Unexpected vertical positioning for {pair}')
         distance = edges(b['g'])[0]-edges(a['g'])[1]+a['ax']+b['dx']-a['dx']
@@ -120,11 +121,14 @@ def inspect_font(font, path, paths):
             contacts.append(pair)
         extra = mid-gap(control)[1]
         gaps[pair] = [round(clearance,2),round(extra,2)]
+    plain_gaps = {p:gap(p,False) for p in PAIRS}
     closest = min(gaps,key=lambda p:gaps[p][0])
     widest = max(gaps,key=lambda p:gaps[p][1])
     return dict(pairs=len(gaps), closest=closest, widest=widest, upm=upm,
                 minGap=gaps[closest][0], maxExtra=gaps[widest][1],
                 contacts=contacts,
+                plainContacts=[p for p,v in plain_gaps.items() if v[2]],
+                plainMinGap=round(min(v[0] for v in plain_gaps.values()),2),
                 sampleContacts=[p for p in contacts if p in PROSE or p in WORDS],
                 loose=[p for p,v in gaps.items() if v[1] > .1*upm],
                 normalized=len(EXAMPLES),

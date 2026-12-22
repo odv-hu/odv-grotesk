@@ -32,7 +32,7 @@ jobs:
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y libharfbuzz-bin
-          pip install -r requirements.txt numpy
+          pip install -r requirements.txt
           python -m unittest discover -s tests -v
       - name: Build base and proposed fonts
         run: |
@@ -55,6 +55,17 @@ jobs:
       - name: Compare final TrueType outlines and advances
         run: python scripts/check_outlines.py base/fonts/ttf fonts/ttf | tee outlines.txt
         shell: bash
+      - name: Require Greek clearance with and without kerning
+        run: |
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+          for style, data in json.loads(Path('comparison.greek.json').read_text()).items():
+              m = data['candidate']
+              print(style, m['minGap'], m['plainMinGap'])
+              assert not (m['contacts'] or m['plainContacts'] or m['mismatches']), style
+              assert min(m['minGap'], m['plainMinGap']) >= 31, style
+          PYTHON
       - name: Smoke-test release packaging for release branches
         if: startsWith(github.head_ref, 'release-')
         run: |

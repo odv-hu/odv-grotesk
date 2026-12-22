@@ -74,12 +74,24 @@ def check_29(font, style):
                     yield f'{style} {ch} {kind} at {p}'
 
 
+def check_greek(font):
+    for ch in 'σω':
+        for c in contours(font, font.getBestCmap()[ord(ch)]):
+            for kind, point, value in joins(c):
+                yield f'{ch} {kind} at {point} ({value:.2f})'
+            for i,(p,on) in enumerate(c):
+                q,prev = c[i-1]
+                if prev and on and p.real == q.real and 0 < abs(p-q) <= 2:
+                    yield f'{ch} short vertical ledge at {p}'
+
+
 def compare(before, after):
     errors = []
     for style in ('Regular', 'Medium', 'Bold', 'Italic', 'MediumItalic', 'BoldItalic'):
         filename = f'odvGrotesk-{style}.ttf'
         with TTFont(before / filename) as old, TTFont(after / filename) as new:
             errors.extend(check_29(new, style))
+            errors.extend(f'{style} {e}' for e in check_greek(new))
             changed = 0
             for name in sorted(set(old.getGlyphOrder()) | set(new.getGlyphOrder())):
                 a, b = [tuple(contours(f, name)) if name in f['glyf'] else None for f in (old, new)]

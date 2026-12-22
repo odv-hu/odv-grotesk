@@ -130,6 +130,8 @@ def build(before, after, out):
     root = Path(__file__).resolve().parents[1]
     html = (root/'preview/weights.html').read_text()
     samples = [['Paragraph',greek.PROSE,21],
+               ['Curves','σ ω ώ\nόσω  σώμα',84],
+               ['Clearance','δϊ  ζΰ  Γΰ  Τΰ\nίΥ  Υΰ  Γΐ  ζΐ',55],
                ['Words',greek.WORDS,31],
                ['Accents','Ά Έ Ή Ί Ό Ύ Ώ Ϊ Ϋ\nά έ ή ί ό ύ ώ ϊ ϋ ΐ ΰ',40],
                ['NFC / NFD','Μαΐου  προΰπαρξη\n'+greek.ud.normalize('NFD','Μαΐου  προΰπαρξη'),31],
