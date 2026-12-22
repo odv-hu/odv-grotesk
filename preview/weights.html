@@ -48,6 +48,7 @@ article{flex:1;min-width:0;padding:16px 0 22px;overflow:hidden}article+article{b
 <script>
 const stats=/*STATS*/, $=id=>document.getElementById(id);
 const samples=[
+ ['Counter','Ép  pp  pq',100],
  ['Headings','Épületgépészet\nHőátbocsátás',44],
  ['Running text','A külső fal hőátbocsátási tényezője a rétegrendtől és a hőhidak hatásától függ. A csomópontok mentén a hőáramsűrűség jelentősen eltérhet a falszakasz közepén mért értéktől.',18],
  ['Joins','n m h u r\nb d p q a',79],
@@ -98,8 +99,8 @@ for(const id of ['weight','size','blend'])$(id).oninput=draw;
 $('italic').onclick=()=>{it=!it;draw()};
 $('swap').onclick=()=>{order=1-order;draw()};
 $('invert').onclick=()=>{$('invert').setAttribute('aria-pressed',document.body.classList.toggle('dark'))};
-$('reset').onclick=()=>{mode=order=0;it=false;$('weight').value=-1;$('blend').value=50;document.body.classList.remove('dark');$('invert').setAttribute('aria-pressed',false);sample(0)};
-sample(0);
+$('reset').onclick=()=>{mode=order=0;it=false;$('weight').value=-1;$('blend').value=50;document.body.classList.remove('dark');$('invert').setAttribute('aria-pressed',false);sample(1)};
+sample(1);
 Promise.all([...document.fonts].map(face=>face.load())).catch(()=>{$('proof').textContent='The embedded fonts could not load. Download this HTML file and open it in a browser.'});
 </script>
 </html>

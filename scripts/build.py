@@ -127,6 +127,23 @@ def rename(tt):
     os2.ulCodePageRange1 |= 1 << 3           # 1253 Greek
 
 
+def shift_p_counter(tt):
+    """Optical bias after r_p equalises the two sides. Work in final font
+    units so thinning, slant and curve rounding cannot alter the translation."""
+    glyph = tt['glyf']['p']
+    if glyph.numberOfContours != 2:
+        raise ValueError('Expected one outer contour and one counter in p')
+    split = glyph.endPtsOfContours[0] + 1
+    contours = (range(split), range(split, len(glyph.coordinates)))
+    # Only the outer contour contains the descender.
+    counters = [c for c in contours if min(glyph.coordinates[i][1] for i in c) > 0]
+    if len(counters) != 1:
+        raise ValueError('Cannot identify the counter of p')
+    for i in counters[0]:
+        x, y = glyph.coordinates[i]
+        glyph.coordinates[i] = x + 6, y
+
+
 def build(style, redraw):
     src = upstream(style)
     ufo_path = ROOT / 'sources' / f'{style}.ufo'
@@ -149,6 +166,7 @@ def build(style, redraw):
     faired = modify.fair_outlines(tt, skip)
     figured = figures.figures(tt, style)
     cleaned = modify.clean_outlines(tt)
+    shift_p_counter(tt)
     rename(tt)
     out = ROOT / 'fonts' / 'ttf' / f'{PS_FAMILY}-{style}.ttf'
     out.parent.mkdir(parents=True, exist_ok=True)
