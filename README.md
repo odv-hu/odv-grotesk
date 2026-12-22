@@ -61,6 +61,9 @@ They are not kept in git.
 To release a version: set `VERSION` in `scripts/build.py`, add its entry to `FONTLOG.txt`, commit, then push the tag `v<version>`.
 [`.github/workflows/release.yml`](.github/workflows/release.yml) builds every style from the committed UFOs and publishes the release with the FONTLOG entry as notes.
 It never replaces an existing release.
+Alternatively, after merging the version bump, run Release on main with the new tag and the create_tag option checked. The workflow verifies the desktop and web fonts before tagging, then downloads and compares every published asset.
+
+Pull requests touching the font sources or build scripts run Outline checks. The outlines.txt artifact lists changes in final TrueType contours and advance widths. New spurs and duplicate points fail the check. Near-smooth turns (0.5–15 degrees) and curvature ratios above 1.8 are advisory. Branches named release-X.Y.Z also build odv Math and verify all fourteen font files.
 
 ## How it is made
 

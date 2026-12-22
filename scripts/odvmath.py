@@ -18,6 +18,8 @@ Writes fonts/otf/odvMath-Regular.otf and fonts/webfonts/odvMath-Regular.woff2.
 """
 import hashlib
 import sys
+import tempfile
+from http.client import HTTPException
 import urllib.request
 from pathlib import Path
 
@@ -36,31 +38,58 @@ SOURCE = ('New Computer Modern Math Book {v} by Antonis Tsolomitis '
 CHANGE = 'scaled to 112 % (unitsPerEm {a} -> {b}) and renamed odv Math'
 
 
-def check(path):
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    if NEWCM_SHA256 is None:
-        raise SystemExit(f'{path.name}: sha256 {digest}\n'
-                         f'Check the licence of this version (License.txt next to it on CTAN: '
-                         f'the maths fonts must be GFL), then set NEWCM_SHA256 in {__file__}.')
-    if digest != NEWCM_SHA256:
-        raise SystemExit(f'{path.name} changed upstream (sha256 {digest}). CTAN has a new '
-                         f'New Computer Modern: check its License.txt, then update '
-                         f'NEWCM_VERSION and NEWCM_SHA256.')
+def sources(url):
+    # The CTAN redirector can choose a different mirror on each request.
+    yield from [url] * 3
+    if url == GFL_URL:
+        yield 'https://www.gust.org.pl/fonts/licenses/GUST-FONT-LICENSE.txt'
+    else:
+        suffix = url.removeprefix('https://mirrors.ctan.org/')
+        for mirror in ('https://ctan.math.illinois.edu/', 'https://ftp.fau.de/ctan/'):
+            yield mirror + suffix
+
+
+def check(url, data):
+    if url == NEWCM_URL:
+        digest = hashlib.sha256(data).hexdigest()
+        if digest != NEWCM_SHA256:
+            raise ValueError(f'Unexpected SHA256 {digest}. Check the upstream version and '
+                             'licence before updating NEWCM_VERSION and NEWCM_SHA256.')
+    else:
+        marker = b'GUST Font License' if url == GFL_URL else b'NewComputerModern License'
+        if marker not in data[:512] or b'<html' in data[:512].lower():
+            raise ValueError('Unexpected licence text')
 
 
 def fetch(url, name):
     path = ROOT / 'upstream' / name
-    if not path.exists():
-        path.parent.mkdir(exist_ok=True)
-        print(f'downloading {name}')
-        urllib.request.urlretrieve(url, path)
-    return path
+    path.parent.mkdir(exist_ok=True)
+    if path.exists():
+        try:
+            check(url, path.read_bytes())
+            return path
+        except ValueError as exc:
+            print(f'Ignoring invalid cache for {name}: {exc}')
+    for candidate in sources(url):
+        try:
+            with urllib.request.urlopen(candidate, timeout=30) as response:
+                origin = response.geturl()
+                data = response.read()
+            check(url, data)
+        except (OSError, HTTPException, ValueError) as exc:
+            print(f'{name} from {candidate} failed: {exc}')
+            continue
+        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+            staged = Path(tmp) / name
+            staged.write_bytes(data)
+            staged.replace(path)
+        print(f'{name} downloaded from {origin}')
+        return path
+    raise RuntimeError(f'All sources failed for {name}. See the download log above.')
 
 
 def source():
-    path = fetch(NEWCM_URL, 'NewCMMath-Book.otf')
-    check(path)
-    return path
+    return fetch(NEWCM_URL, 'NewCMMath-Book.otf')
 
 
 README = '''odv Math
