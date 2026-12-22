@@ -127,6 +127,9 @@ DOT_OVERHANG = 12
 # thin of o / stem of n to aim for: about the contrast Schibsted drew its own Italic
 # with (0.86; Regular has 0.83, Bold 0.73), where bars and stems read as one weight
 CONTRAST = 0.87
+# Restore most of the stem weight removed in 0.3.14. Apply the cutoff
+# before scaling so Regular and Italic retain their original stems.
+EROSION_SHARE = {500: 0.30, 700: 0.32}
 MIN_ERODE = 5            # font units; below this a style is left alone
 
 
@@ -1257,7 +1260,7 @@ def _erode_glyph(p, e, stem, italic=0):
 def erosion(f):
     """How much to thin this style's verticals on each side, in font units."""
     e = (f.V - f.H / CONTRAST) / 2
-    return e if e >= MIN_ERODE else 0
+    return e * EROSION_SHARE.get(f.tt["OS/2"].usWeightClass, 1) if e >= MIN_ERODE else 0
 
 
 def _erode_all(tt, f, e):
@@ -1378,6 +1381,7 @@ def r_a(f):
 # curve it keeps its distance from the counter, so the stroke is as heavy as before all
 # the way round, the join into the right stem included.
 U_SYMMETRY = 1.0
+JOIN_GAIN = 0.045  # fraction of stem added towards the notch of upright u n h m
 ROUND_KEEP = 1.0         # share of Schibsted's own outside kept on the round side (away from
                          # the notch); the notch side follows the new counter
 ROUND_BLEND = 25.0       # degrees either side of the extreme over which the two blend
@@ -1712,6 +1716,14 @@ def _bowl_parts(p, top, x_notch=None):
             return ROUND_KEEP * u * u * (3 - 2 * u)
         o2 = [((1 - wgt(ang)) * q[0] + wgt(ang) * _at(O, ang)[0], (1 - wgt(ang)) * q[1] + wgt(ang) * _at(O, ang)[1])
               for ang, q in zip(angles, o2)]
+    # Add ink normal to the shoulder. Fade in after the apex, keeping
+    # position and tangent there, and reach full gain at the notch.
+    for i, (angle, (x, y)) in enumerate(zip(angles, o2)):
+        if angle > 0:
+            t = angle / a_end
+            gain = JOIN_GAIN * spans[0][1] * t*t*(3 - 2*t)
+            o2[i] = (x + gain * math.sin(math.radians(angle)),
+                     y - gain * math.cos(math.radians(angle)))
     te = (math.cos(math.radians(a_end)), math.sin(math.radians(a_end)))
     x_stem = hspan(2)[-1][0] if x_notch is None else x_notch     # the stem edge of the notch
     # the outside ends where it meets that edge: cut there, or carried on along its direction

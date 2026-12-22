@@ -37,6 +37,11 @@ jobs:
           base_pid=$!
           python scripts/build.py --no-draw
           wait "$base_pid"
+      - uses: actions/upload-artifact@v4
+        if: github.head_ref == 'design/0.4.0-weights-joins'
+        with:
+          name: candidate-fonts
+          path: fonts/ttf/*.ttf
       - name: Compare final TrueType outlines and advances
         run: python scripts/check_outlines.py base/fonts/ttf fonts/ttf | tee outlines.txt
         shell: bash
