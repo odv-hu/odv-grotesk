@@ -12,6 +12,13 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.4.0 (2026-12-23)
+- Restore stronger stems in Medium, Bold and their italics. Give the
+  upright n, h, m and u fuller joins at the stems.
+- Refine Greek sigma and omega and improve accent clearance across all
+  six styles, with kerning enabled or disabled.
+- Add interactive weight and Greek proofs and automated spacing checks.
+
 0.3.14 (2026-12-22)
 - Maintenance release. No intentional changes to glyphs, spacing or weights.
 - Retry failed maths font and licence downloads, verify each candidate and
