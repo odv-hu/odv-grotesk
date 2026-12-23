@@ -24,12 +24,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import accents  # noqa: E402
 import draw  # noqa: E402
 import figures  # noqa: E402
+import greek_finish  # noqa: E402
 import kern  # noqa: E402
 import modify  # noqa: E402
 import space  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '0.3.14'
+VERSION = '0.4.0'
 FAMILY = 'odv Grotesk'
 PS_FAMILY = 'odvGrotesk'
 UPSTREAM_COMMIT = 'd485f61f105e1b3935f4d21dfb4d371359798603'  # Schibsted Grotesk 1.100
@@ -149,6 +150,8 @@ def build(style, redraw):
     faired = modify.fair_outlines(tt, skip)
     figured = figures.figures(tt, style)
     cleaned = modify.clean_outlines(tt)
+    greek_finish.refine(tt)
+    greek_finish.protect_accents(tt)
     rename(tt)
     out = ROOT / 'fonts' / 'ttf' / f'{PS_FAMILY}-{style}.ttf'
     out.parent.mkdir(parents=True, exist_ok=True)
