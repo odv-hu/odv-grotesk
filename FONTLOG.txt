@@ -16,7 +16,7 @@ ChangeLog
 - Joins have a least thickness. Where an arch or a bowl runs into its stem, the
   stroke is at least 0.64 (Regular), 0.59 (Medium) and 0.48 (Bold) of the
   stem: what the upright n has had since 0.4.0, so h m r u b d p q a now
-  match them. The thinnest was 0.55, 0.48 and 0.37, all in d.
+  match it. The thinnest was 0.55, 0.48 and 0.37, all in d.
 - Italics: at least 0.57, 0.53 and 0.43, mostly in n h m, where it was 0.47,
   0.42 and 0.32. All the way to the uprights' would fill the notches and
   flatten the arches.
