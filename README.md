@@ -112,6 +112,7 @@ python3 scripts/hintsheet.py fonts/ttf hinted preview/hinting.png upstream
 
 For drawings, where notes, dimensions and room stamps have to stay where they were put. The letters, their widths and their kerning are odv Grotesk's: the build stops if a shared character differs. What differs:
 
+- **Four styles:** Regular, Bold and their italics. Windows puts Medium in a family of its own and macOS does not, so a drawing set in it could lose its font between the two; these four have the same family name on both.
 - **Its own family name.** Both can be installed side by side, and a drawing set in Technical does not move when odv Grotesk is updated.
 - **One line height.** odv Grotesk carries two, 2528 units and, for older Windows programs, 3070 (2048 to the em). Technical has 2528 everywhere. All Hungarian letters fit; only Ǻ ǻ ĺ ĥ, and Ọ in Bold, reach past it.
 - **More characters:** subscripts ₀–₉ (CO₂), the hyphens U+2010 and U+2011 (no line break), thin (U+2009), narrow no-break (U+202F), hair, figure, punctuation, en and em spaces, and □ for square sections, beside ⌀.

@@ -12,6 +12,10 @@ font. What differs:
   - characters drawings need: subscripts ₀-₉, the hyphens U+2010 and U+2011 (no line
     break), spaces of fixed width and □ for square sections, beside ⌀.
 
+It has no Medium: Windows puts Medium in a family of its own, "... Technical Medium",
+macOS in the main one, so a drawing set in it can lose its font on the way between the
+two. Regular, Bold and their italics have the same family name on both.
+
 Until 1.0 the widths and the line height may still change.
 """
 import io
@@ -24,6 +28,7 @@ from fontTools.ttLib import TTFont
 import polish
 
 FAMILY, PS_FAMILY = 'odv Grotesk Technical', 'odvGroteskTechnical'
+STYLES = ('Regular', 'Bold', 'Italic', 'BoldItalic')   # one family name on macOS and Windows
 FIGURES = ('zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine')
 DROP = 280           # units a subscript's foot is under the baseline: centred on it by a
                      # third, clear of the line below, about as low as ² stands high

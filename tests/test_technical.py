@@ -58,6 +58,10 @@ class TechnicalTest(unittest.TestCase):
         self.assertEqual(name.getDebugName(6), 'odvGroteskTechnical-Regular')
         self.assertEqual(self.text['name'].getDebugName(1), 'odv Grotesk')
 
+    def test_styles_share_a_family_name(self):
+        # Medium is a family of its own on Windows (RIBBI naming), so it stays out
+        self.assertEqual(set(technical.STYLES), {'Regular', 'Bold', 'Italic', 'BoldItalic'})
+
     def test_one_line_height(self):
         os2, hhea = self.tech['OS/2'], self.tech['hhea']
         self.assertEqual({(hhea.ascent, -hhea.descent), (os2.sTypoAscender, -os2.sTypoDescender),
