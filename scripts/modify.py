@@ -127,6 +127,9 @@ DOT_OVERHANG = 12
 # thin of o / stem of n to aim for: about the contrast Schibsted drew its own Italic
 # with (0.86; Regular has 0.83, Bold 0.73), where bars and stems read as one weight
 CONTRAST = 0.87
+# Restore most of the stem weight removed in 0.3.14. Apply the cutoff
+# before scaling so Regular and Italic retain their original stems.
+EROSION_SHARE = {500: 0.30, 700: 0.32}
 MIN_ERODE = 5            # font units; below this a style is left alone
 
 
@@ -723,12 +726,23 @@ def r_t(f):
 BLEND_SPAN = 2.5         # an extreme's blend reaches this many e to either side
 ROUND_CROSSINGS = False  # round off the short flats at inside corners that involve a curve
 CROTCH_MEET = True       # inside corners with a curve: the moved sides meet in a point again
+LINE_MEET = 0.25         # inside corners between two straight edges where one is shorter than
+                         # this fraction of the other: the sides meet in a point too, not in a
+                         # flat (0: off)
 MEET_CAP = 2.0           # two curves that do not meet along their own course are carried on
                          # in straight lines, if they meet within this many times the gap
 SHOULDER_EASE = True     # where a curve meets a straight stem in a crotch (the shoulders of
                          # n h m u r, the bowls of b d p q), the curve's move fades out
                          # towards the crotch, so the junction keeps Schibsted's weight
 ROUND_SPAN = 1.5         # how far back (in e) a rounded crossing starts on each side
+CROTCH_EASE = True       # where two curves meet in a crotch (6 9 ð, the foot of a, &), both
+                         # curves' moves fade out towards it, as SHOULDER_EASE does where a
+                         # curve meets a stem: the crotch stays at Schibsted's point
+
+
+def _short_into_long(A, B):
+    la, lb = math.dist(*A), math.dist(*B)
+    return min(la, lb) < LINE_MEET * max(la, lb)
 
 
 def _casteljau(P, u):
@@ -740,6 +754,16 @@ def _casteljau(P, u):
         left.append(pts[0])
         right.append(pts[-1])
     return left, right[::-1]
+
+
+def _curls(Q, u, at_end):
+    """Whether the cubic Q, continued to u past its end, bends at more than twice
+    its curvature at that end."""
+    def k(v):
+        _, d1, d2 = _bez('c', Q, v)
+        n = math.hypot(*d1)
+        return abs(d1[0] * d2[1] - d1[1] * d2[0]) / n ** 3 if n else 0.0
+    return k(u) > 2 * k(1.0 if at_end else 0.0) + 1e-6
 
 
 def _meet_line(kind, Q, L0, t, at_end, reach=0.5):
@@ -761,6 +785,19 @@ def _meet_line(kind, Q, L0, t, at_end, reach=0.5):
             break
     if not (-reach < u < 1 + reach) or abs(g(u)) > 1e-3:
         return None
+    if kind == 'c' and not 0.0 <= u <= 1.0 and _curls(Q, u, at_end):
+        # carried on: where an eased curve's cubic would curl if continued as it is
+        # (the inside of the &'s arm), it is continued along its end direction
+        # instead, its end handle lengthened
+        E, H = (Q[-1], Q[-2]) if at_end else (Q[0], Q[1])
+        d = (E[0] - H[0], E[1] - H[1])
+        den = d[0] * t[1] - d[1] * t[0]
+        if abs(den) > 1e-9:
+            s = -((E[0] - L0[0]) * t[1] - (E[1] - L0[1]) * t[0]) / den
+            if s > 0:
+                X = (E[0] + s * d[0], E[1] + s * d[1])
+                Q = [tuple(q) for q in Q]
+                return Q[:-1] + [X] if at_end else [X] + Q[1:]
     left, right = _casteljau(Q, u)
     return left if at_end else right
 
@@ -823,12 +860,13 @@ def _tangent_at(kind, P, at_end):
     return _jet(kind, P, 1.0 if at_end else 0.0)[1]
 
 
-def _ease_chain(pieces, moved, chain, shift, fwd, N=64):
+def _ease_chain(pieces, moved, chain, shift, fwd, N=64, bad=None):
     """Move the curve pieces `chain` (listed from a crotch outwards) sideways by `shift`
     times smoother(distance from the crotch / length of the chain), instead of by all of
     it: nothing at the crotch, all of it at the far end, with no step in direction or
     curvature anywhere. Each piece is written as one cubic matching position,
-    direction and curvature of the moved curve at its ends."""
+    direction and curvature of the moved curve at its ends; pieces whose cubic strays
+    more than EASE_FIT_TOL from the moved curve are added to `bad`."""
     samples, lengths = [], []
     for j in chain:
         k, P = pieces[j]
@@ -861,11 +899,24 @@ def _ease_chain(pieces, moved, chain, shift, fwd, N=64):
         P0, P3 = q[0], q[-1]
         chord = math.hypot(P3[0] - P0[0], P3[1] - P0[1])
         a0, a1 = fair.cubic_g2(P0, t0, k0, P3, t1, k1, chord / 3)
-        moved[j] = ('c', [P0, (P0[0] + a0 * t0[0], P0[1] + a0 * t0[1]),
-                          (P3[0] - a1 * t1[0], P3[1] - a1 * t1[1]), P3])
+        C = [P0, (P0[0] + a0 * t0[0], P0[1] + a0 * t0[1]),
+             (P3[0] - a1 * t1[0], P3[1] - a1 * t1[1]), P3]
+        if bad is not None and _fit_error(C, q) > EASE_FIT_TOL:
+            bad.add(j)                     # one cubic cannot follow it: split, try again
+        moved[j] = ('c', C)
 
 
-def erode_x(p, e):
+EASE_FIT_TOL = 1.5       # font units an eased curve's cubic may stray from it before the
+                         # piece is split in two (the inside of the &'s arm, the g's ear)
+
+
+def _fit_error(C, q, n=200):
+    """Largest distance from the points `q` to the cubic `C`."""
+    pts = [_bez('c', C, i / n)[0] for i in range(n + 1)]
+    return max(min(math.dist(a, b) for b in pts) for a in q)
+
+
+def erode_x(p, e, crotch_ease=None):
     """Thin `p` horizontally by `e` on each side: verticals lose 2e, horizontals
     nothing. Each piece of outline between horizontal tangents moves sideways by
     e, inward, as a whole, so its shape and curvature are kept exactly and the
@@ -881,6 +932,8 @@ def erode_x(p, e):
         moves by its own e and the curve is cut or carried on to meet it, so the
         cut keeps its angle;
       - a horizontal straight edge just follows the pieces at its ends."""
+    if crotch_ease is None:
+        crotch_ease = CROTCH_EASE
     p = simplify(p)                            # no overlaps; ink to the left of every contour
     out = pathops.Path()
     pen = out.getPen()
@@ -906,27 +959,48 @@ def erode_x(p, e):
                 return None                    # horizontal: follows its neighbours
             return -e if t[1] > 0 else e       # outward normal (ty, -tx)
 
-        sh = [shift_of(pc) for pc in pieces]
-        moved = [(k, [(q[0] + (s or 0.0), q[1]) for q in P]) for (k, P), s in zip(pieces, sh)]
+        for _attempt in range(4):
+            sh = [shift_of(pc) for pc in pieces]
+            moved = [(k, [(q[0] + (s or 0.0), q[1]) for q in P]) for (k, P), s in zip(pieces, sh)]
+            bad = set()
+            if SHOULDER_EASE or crotch_ease:
+                for i in range(n):
+                    a, b = (i - 1) % n, i
+                    la, lb = pieces[a][0] == 'l', pieces[b][0] == 'l'
+                    if la and lb or la != lb and not SHOULDER_EASE or la == lb and not crotch_ease:
+                        continue
+                    if sh[a] is None or sh[b] is None or sh[a] == sh[b]:
+                        continue
+                    ta = _tangent_at(pieces[a][0], pieces[a][1], True)
+                    tb = _tangent_at(pieces[b][0], pieces[b][1], False)
+                    cr = ta[0] * tb[1] - ta[1] * tb[0]
+                    if cr >= 0:
+                        continue                   # not an inside corner
+                    if la == lb and abs(cr) < 0.035:
+                        continue                   # the extreme of a counter: blended below
+                    # the curve running away from the crotch; between two curves, both
+                    for fwd in (True, False):
+                        if lb if fwd else la:
+                            continue
+                        s0 = sh[b] if fwd else sh[a]
+                        chain, j = [], (b if fwd else a)
+                        while pieces[j][0] != 'l' and sh[j] == s0 and len(chain) < n - 1:
+                            chain.append(j)
+                            j = (j + 1) % n if fwd else (j - 1) % n
+                        _ease_chain(pieces, moved, chain, s0, fwd, bad=bad)
+            if not bad or _attempt == 3:
+                break
+            # an eased curve one cubic cannot follow: split its piece in two, ease again
+            split = []
+            for j, pc in enumerate(pieces):
+                if j in bad:
+                    l, r = _casteljau(pc[1], 0.5)
+                    split += [(pc[0], l), (pc[0], r)]
+                else:
+                    split.append(pc)
+            pieces = split
+            n = len(pieces)
         blends = {}                            # node index -> cubic joining the two sides
-        if SHOULDER_EASE:
-            for i in range(n):
-                a, b = (i - 1) % n, i
-                if (pieces[a][0] == 'l') == (pieces[b][0] == 'l'):
-                    continue
-                if sh[a] is None or sh[b] is None or sh[a] == sh[b]:
-                    continue
-                ta = _tangent_at(pieces[a][0], pieces[a][1], True)
-                tb = _tangent_at(pieces[b][0], pieces[b][1], False)
-                if ta[0] * tb[1] - ta[1] * tb[0] >= 0:
-                    continue                   # not an inside corner
-                fwd = pieces[b][0] != 'l'      # the curve runs away from the crotch
-                s0 = sh[b] if fwd else sh[a]
-                chain, j = [], (b if fwd else a)
-                while pieces[j][0] != 'l' and sh[j] == s0 and len(chain) < n - 1:
-                    chain.append(j)
-                    j = (j + 1) % n if fwd else (j - 1) % n
-                _ease_chain(pieces, moved, chain, s0, fwd)
         for i in range(n):
             a, b = (i - 1) % n, i
             sa, sb = sh[a], sh[b]
@@ -1020,6 +1094,24 @@ def erode_x(p, e):
                             moved[a] = (ka, _casteljau(Pa, uv[0])[0])
                             moved[b] = (kb, _casteljau(Pb, uv[1])[1])
                             moved[b][1][0] = moved[a][1][-1]
+                            met = True
+                if (not met and LINE_MEET and ka == 'l' and kb == 'l'
+                        and _short_into_long(pieces[a][1], pieces[b][1])):
+                    # a short straight edge into a long one (the top tip of the &'s lower
+                    # counter): both carried on along their own course to meet in a point,
+                    # as Schibsted drew it, unless the point would land far off. Crotches
+                    # of two long edges (v A K M, the circumflex) keep their short flat
+                    ea, eb = Pa[-1], Pb[0]
+                    da, db = ta, tb
+                    den = da[0] * db[1] - da[1] * db[0]
+                    if abs(den) > 1e-9:
+                        t = ((eb[0] - ea[0]) * db[1] - (eb[1] - ea[1]) * db[0]) / den
+                        w = ((eb[0] - ea[0]) * da[1] - (eb[1] - ea[1]) * da[0]) / den
+                        gap = math.hypot(eb[0] - ea[0], eb[1] - ea[1])
+                        if t > 0 and w < 0 and max(t, -w) <= MEET_CAP * gap:
+                            X = (ea[0] + t * da[0], ea[1] + t * da[1])
+                            Pa[-1] = X
+                            Pb[0] = X
                             met = True
                 if not met and ROUND_CROSSINGS and (ka != 'l' or kb != 'l'):
                     D = ROUND_SPAN * e
@@ -1168,7 +1260,7 @@ def _erode_glyph(p, e, stem, italic=0):
 def erosion(f):
     """How much to thin this style's verticals on each side, in font units."""
     e = (f.V - f.H / CONTRAST) / 2
-    return e if e >= MIN_ERODE else 0
+    return e * EROSION_SHARE.get(f.tt["OS/2"].usWeightClass, 1) if e >= MIN_ERODE else 0
 
 
 def _erode_all(tt, f, e):
@@ -1184,6 +1276,26 @@ def _erode_all(tt, f, e):
         # italic's rounds have their vertical extremes as drawn, not un-slanted
         p = glyph_path(gs, name)
         _put(tt, name, _erode_glyph(p, e + f.extra_erode.get(name, 0), f.V, f.italic), hmtx[name][0])
+        n += 1
+    return n
+
+
+def thin_added(tt, f, names):
+    """The contrast thinning for glyphs merged after modify() ran (the drawn Greek
+    and maths, scripts/draw.py): they are drawn on Schibsted's weights, so in the
+    thinned styles they were as heavy as Schibsted's letters, not odv's. Aliases
+    (components) follow their base glyph. Returns how many were thinned."""
+    if not f.erode:
+        return 0
+    gs = tt.getGlyphSet()
+    glyf, hmtx = tt['glyf'], tt['hmtx']
+    n = 0
+    for name in names:
+        g = glyf[name]
+        if g.isComposite() or g.numberOfContours <= 0:
+            continue
+        p = glyph_path(gs, name)
+        _put(tt, name, _erode_glyph(p, f.erode + f.extra_erode.get(name, 0), f.V, f.italic), hmtx[name][0])
         n += 1
     return n
 
@@ -1269,6 +1381,7 @@ def r_a(f):
 # curve it keeps its distance from the counter, so the stroke is as heavy as before all
 # the way round, the join into the right stem included.
 U_SYMMETRY = 1.0
+JOIN_GAIN = 0.045  # fraction of stem added towards the notch of upright u n h m
 ROUND_KEEP = 1.0         # share of Schibsted's own outside kept on the round side (away from
                          # the notch); the notch side follows the new counter
 ROUND_BLEND = 25.0       # degrees either side of the extreme over which the two blend
@@ -1417,7 +1530,8 @@ def _thinned(f, ch):
     in Bold)."""
     p = f.path(ch)
     if f.erode:
-        p = erode_x(p, f.erode + f.extra_erode.get(f.name(ch), 0))
+        # the notch of m is drawn by the recipe on the old crotch rule (0.3.9)
+        p = erode_x(p, f.erode + f.extra_erode.get(f.name(ch), 0), crotch_ease=False)
     return p
 
 
@@ -1602,6 +1716,14 @@ def _bowl_parts(p, top, x_notch=None):
             return ROUND_KEEP * u * u * (3 - 2 * u)
         o2 = [((1 - wgt(ang)) * q[0] + wgt(ang) * _at(O, ang)[0], (1 - wgt(ang)) * q[1] + wgt(ang) * _at(O, ang)[1])
               for ang, q in zip(angles, o2)]
+    # Add ink normal to the shoulder. Fade in after the apex, keeping
+    # position and tangent there, and reach full gain at the notch.
+    for i, (angle, (x, y)) in enumerate(zip(angles, o2)):
+        if angle > 0:
+            t = angle / a_end
+            gain = JOIN_GAIN * spans[0][1] * t*t*(3 - 2*t)
+            o2[i] = (x + gain * math.sin(math.radians(angle)),
+                     y - gain * math.cos(math.radians(angle)))
     te = (math.cos(math.radians(a_end)), math.sin(math.radians(a_end)))
     x_stem = hspan(2)[-1][0] if x_notch is None else x_notch     # the stem edge of the notch
     # the outside ends where it meets that edge: cut there, or carried on along its direction
@@ -1793,6 +1915,12 @@ def round_smooth(g):
 
 FAIR_KINK = (0.5, 10.0)  # smooth points turning this much (degrees) are straightened
 FAIR_STEP = 2.5          # curvature steps this big (times the x-height) are evened out
+FAIR_CORNER = ((30.0, 12), (120.0, 3))
+                         # (degrees, units): a point between two curves that turns at least
+                         # this much with handles at least this long is a corner (a crotch)
+                         # and keeps it. A sharp crotch keeps it with short handles too; a
+                         # gentler turn on short handles is a tiny turn left by the thinning
+                         # or by rounding, and is smoothed
 
 
 def _quad_k(p0, c, p1, at_end):
@@ -1810,7 +1938,9 @@ def _turn(u, v):
 def fair_contour(pts, xh):
     """pts: [(x, y, on)] of one closed TrueType contour, floats. Straightens small
     kinks and evens out curvature steps between quadratics; returns the new list
-    and how many points it changed."""
+    and how many points it changed. Evening out slides a point along the line of
+    its two handles, which is only right where the curve runs smoothly through
+    it: a crotch between two curves (FAIR_CORNER) is left where it is."""
     changed = 0
     # 1. small kinks
     n = len(pts)
@@ -1861,7 +1991,11 @@ def fair_contour(pts, xh):
             continue
         a, b = pts[i - 1], pts[(i + 1) % n]
         keep = pts[i] if on is True else None
-        if not a[2] and not b[2]:
+        u, v = (x - a[0], y - a[1]), (b[0] - x, b[1] - y)
+        hl = min(math.hypot(*u), math.hypot(*v))
+        corner = hl > 0 and any(abs(_turn(u, v)) >= deg and hl >= units
+                                for deg, units in FAIR_CORNER)  # a crotch: keep it
+        if not a[2] and not b[2] and not corner:
             p0, p1 = on_before(i - 1), pts[(i + 2) % n]
             if p0[2] and p1[2]:
                 kl = _quad_k(p0, a, (x, y), True)
@@ -2061,6 +2195,100 @@ def fair_outlines(tt, skip=()):
         g.program.fromBytecode(b'')
         g.recalcBounds(glyf)
         done.append(name)
+    return done
+
+
+# ---------- clean outlines (issue #29) ----------
+
+def clean_contour(pts):
+    """Take out what the reshaping leaves that encloses nothing, as (x, y, on)
+    points: two points in one place, and on-curve points where the outline runs
+    back along itself. Returns the cleaned points (empty if nothing is left) and
+    the number of changes.
+
+      - two on-curve points in one place: one goes;
+      - an off-curve point on top of the on-curve point beside it, with an
+        on-curve point on its other side: the piece it controls is a straight
+        line, and the off-curve point goes;
+      - an on-curve point between two on-curve points, where the outline
+        turns back on itself (a spur), goes."""
+    pts = [(int(p[0]), int(p[1]), bool(p[2])) for p in pts]
+    changes = 0
+    again = True
+    while again and len(pts) >= 3:
+        again = False
+        n = len(pts)
+        for i in range(n):
+            p, q = pts[i], pts[(i + 1) % n]
+            if (p[0], p[1]) != (q[0], q[1]):
+                continue
+            if p[2] and q[2]:
+                del pts[(i + 1) % n]
+            elif p[2] != q[2]:
+                if q[2]:              # off p, then on q: p's other neighbour is before it
+                    io, r = i, pts[(i - 1) % n]
+                else:                 # on p, then off q: q's other neighbour is after it
+                    io, r = (i + 1) % n, pts[(i + 2) % n]
+                if not r[2]:
+                    continue          # a curve runs into the line there: left as it is
+                del pts[io]
+            else:
+                continue
+            changes += 1
+            again = True
+            break
+        if again:
+            continue
+        n = len(pts)
+        for i in range(n):
+            a, p, b = pts[i - 1], pts[i], pts[(i + 1) % n]
+            if not (a[2] and p[2] and b[2]):
+                continue
+            u = (p[0] - a[0], p[1] - a[1])
+            v = (b[0] - p[0], b[1] - p[1])
+            lu, lv = math.hypot(*u), math.hypot(*v)
+            if lu == 0 or lv == 0:
+                continue
+            if (u[0] * v[0] + u[1] * v[1]) / (lu * lv) < -0.999 and abs(u[0] * v[1] - u[1] * v[0]) / (lu * lv) < 0.02:
+                del pts[i]
+                changes += 1
+                again = True
+                break
+    area = sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(len(pts)))
+    if len(pts) < 3 or abs(area) < 2:
+        return [], changes + 1
+    return pts, changes
+
+
+def clean_outlines(tt):
+    """Run clean_contour over every simple glyph of `tt`. Returns {glyph: changes}."""
+    glyf = tt['glyf']
+    done = {}
+    for name in tt.getGlyphOrder():
+        g = glyf[name]
+        if g.isComposite() or g.numberOfContours <= 0:
+            continue
+        coords, ends, flags = list(g.coordinates), list(g.endPtsOfContours), list(g.flags)
+        new_pts, new_ends, total, start = [], [], 0, 0
+        for e in ends:
+            pts = [(coords[i][0], coords[i][1], flags[i] & 1) for i in range(start, e + 1)]
+            start = e + 1
+            pts, c = clean_contour(pts)
+            total += c
+            if pts:
+                new_pts += pts
+                new_ends.append(len(new_pts) - 1)
+        if not total:
+            continue
+        g.coordinates = GlyphCoordinates([(p[0], p[1]) for p in new_pts])
+        g.flags = array.array('B', [1 if p[2] else 0 for p in new_pts])
+        g.endPtsOfContours = new_ends
+        g.numberOfContours = len(new_ends)
+        g.program = ttProgram.Program()
+        g.program.fromBytecode(b'')
+        g.recalcBounds(glyf)
+        tt['hmtx'][name] = (tt['hmtx'][name][0], getattr(g, 'xMin', 0))
+        done[name] = total
     return done
 
 

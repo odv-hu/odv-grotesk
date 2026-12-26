@@ -12,6 +12,85 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.4.1 (2026-12-26)
+- Italics: no more steps of 1-3 units where a stem takes over from a curve in
+  the drawn υ ψ ρ η τ γ Γ. The stems now start where the curve's own edge
+  runs along the slant, each edge on its own.
+- ⇒ ⇔ in the italics: the lower shaft ends in the arrowhead like the upper one.
+  It ended short of the head or ran through it, and in Bold Italic it left a
+  sliver of white.
+- ς: the bowl runs into the tail without a corner (it turned by 7-11 degrees
+  in the italics, 2-3 in the uprights). In Bold Italic the tail stands a little
+  further right, which makes room for its inner turn.
+- All styles: eased corners, tapered terminals and thinned curves are written
+  with fewer pieces. They were chains of up to twenty quadratics, some 3-6
+  units long, which rounding to whole units bent by up to 14 degrees. Each is
+  fitted again as the most even curve within 1.4 units of the old one.
+- Leftover stubs of 1-3 units are gone (δ ฿ ¢ @ æ).
+- No advance width changes.
+- The outline check now looks at every glyph for steps, slivers, kinks and
+  short bends, and fails on any it finds.
+
+0.4.0 (2026-12-23)
+- Restore stronger stems in Medium, Bold and their italics. Give the
+  upright n, h, m and u fuller joins at the stems.
+- Refine Greek sigma and omega and improve accent clearance across all
+  six styles, with kerning enabled or disabled.
+- Add interactive weight and Greek proofs and automated spacing checks.
+
+0.3.14 (2026-12-22)
+- Maintenance release. No intentional changes to glyphs, spacing or weights.
+- Retry failed maths font and licence downloads, verify each candidate and
+  fall back to fixed mirrors. Invalid downloads cannot replace cached files.
+- Compare final outlines and advances on pull requests. Check the Bold
+  junctions of ð 6 9 and the contour repairs in ÷ g ģ from 0.3.12.
+
+0.3.13 (2026-12-02)
+- Medium, Bold and their italics: the tip of the &'s lower counter is a
+  point again, as Schibsted draws it, not a flat (46 units wide in Bold).
+  An inside corner between a short straight edge and a long one now meets in
+  a point; the crotches of v A K M and the circumflex keep their short flats.
+  Also Bold Ψ and Medium $ ∉.
+- Medium, Bold and their italics: eased curves follow their outline. Where a
+  curve's move fades out towards a crotch (the shoulders, the bowls, the
+  crotches between two curves), each piece was written as one cubic, and some
+  strayed: the inside of the &'s arm ran straight and then bent near the top,
+  and Bold g, $ and a were up to 16, 14 and 8 units inside. Such a piece is
+  now split in two, with no step in curvature, and where it would curl on its
+  way into a straight edge it is carried on along its own direction. Small
+  changes (2-5 units) in Bold b d p q r and Bold Italic n h m, where the
+  shoulders run into the stem.
+
+0.3.12 (2026-12-01)
+- Added ⌀ (diameter sign, U+2300): a circle as tall as the figures, in the
+  weights of 0 (its sides and its top), struck through as O is in Ø (the
+  slash at Ø's angle and width, through the centre, square-ended, reaching
+  as far past the circle as Ø's reaches past O). Spaced like 0.
+- Medium, Bold and their italics: the added Greek and maths glyphs are
+  thinned like the rest of the font. They kept Schibsted's weights and were
+  heavier than the Latin letters beside them (in Bold, σ's sides 312 units
+  against o's 266; now 266, and Θ as O). 48 glyphs in each of these styles.
+  The maths operators (∧ ∨ ∩ ∪ ⊂ and the like) now have thinner verticals
+  than horizontals, like + and =.
+- Crotches between two curves are no longer filled in. The smoothing pass
+  slid every point between two curves onto the line of its handles,
+  crotches included, which pulled them 50-70 units into the white: Italic
+  a d u α μ, Medium Italic a g ª α μ @, Medium @, Bold Italic g. A point
+  that turns 30 degrees or more (handles of 12 units or more), or 120
+  degrees or more (3 units or more), is now left as a corner; in Italic the
+  crotches are Schibsted's again.
+- Thinned styles: where two curves meet in a crotch, both curves' moves now
+  fade out towards it, as at the shoulders since 0.3.7, so the crotch is
+  Schibsted's point, at his angle, instead of being carried on deeper (Bold
+  6 and 9: 77 and 72 units) or joined by a flat (Bold ð). ð 6 9 (with their
+  equal-width, circled and numerator forms), a æ œ ª α μ @ & ∂ ∞, g in Bold
+  and Bold Italic, the italic d u m, ③ and the numerator 3 in Bold Italic.
+  The upright m keeps its notch.
+- Outlines: points that enclosed nothing are taken out (two points in one
+  place, a control point on top of its on-curve point, a point where the
+  outline turned back on itself, and an empty contour in Bold Italic g).
+  Nothing moves.
+
 0.3.11 (2026-11-26)
 - Figures are equal width by default (they were proportional), so columns
   of numbers line up in programs that apply no OpenType features, such as
