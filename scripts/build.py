@@ -27,10 +27,11 @@ import figures  # noqa: E402
 import greek_finish  # noqa: E402
 import kern  # noqa: E402
 import modify  # noqa: E402
+import polish  # noqa: E402
 import space  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '0.4.0'
+VERSION = '0.4.1'
 FAMILY = 'odv Grotesk'
 PS_FAMILY = 'odvGrotesk'
 UPSTREAM_COMMIT = 'd485f61f105e1b3935f4d21dfb4d371359798603'  # Schibsted Grotesk 1.100
@@ -151,6 +152,8 @@ def build(style, redraw):
     figured = figures.figures(tt, style)
     cleaned = modify.clean_outlines(tt)
     greek_finish.refine(tt)
+    cmap = tt.getBestCmap()                       # σ ω: refine has just fitted them
+    polished = polish.polish(tt, skip | {cmap[ord(c)] for c in 'σω'})
     greek_finish.protect_accents(tt)
     rename(tt)
     out = ROOT / 'fonts' / 'ttf' / f'{PS_FAMILY}-{style}.ttf'
@@ -162,7 +165,8 @@ def build(style, redraw):
     tt.save(web)
     print(f'{out.name}: {len(added)} glyphs added, {kerned} Greek letters kerned, '
           f'{len(eased)} corners eased, {len(faired)} outlines smoothed; moved {spaced}, dashes opened {dashed}; '
-          f'figures {figured}; {len(cleaned)} outlines cleaned')
+          f'figures {figured}; {len(cleaned)} outlines cleaned, '
+          f'{sum(polished.values())} curves in {len(polished)} glyphs fitted again')
 
 
 if __name__ == '__main__':
