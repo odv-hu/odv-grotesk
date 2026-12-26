@@ -155,6 +155,7 @@ def build(style, redraw):
     cmap = tt.getBestCmap()                       # σ ω: refine has just fitted them
     polished = polish.polish(tt, skip | {cmap[ord(c)] for c in 'σω'})
     greek_finish.protect_accents(tt)
+    polish.anchor(tt)
     rename(tt)
     out = ROOT / 'fonts' / 'ttf' / f'{PS_FAMILY}-{style}.ttf'
     out.parent.mkdir(parents=True, exist_ok=True)

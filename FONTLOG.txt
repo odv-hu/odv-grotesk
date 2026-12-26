@@ -27,6 +27,8 @@ ChangeLog
   units long, which rounding to whole units bent by up to 14 degrees. Each is
   fitted again as the most even curve within 1.4 units of the old one.
 - Leftover stubs of 1-3 units are gone (δ ฿ ¢ @ æ).
+- Every contour has an on-curve point again (÷ σ and the dieresis had lost
+  theirs), for programs that cannot read a contour without one. No shape changes.
 - No advance width changes.
 - The outline check now looks at every glyph for steps, slivers, kinks and
   short bends, and fails on any it finds.
