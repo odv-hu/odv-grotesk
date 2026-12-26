@@ -63,7 +63,7 @@ To release a version: set `VERSION` in `scripts/build.py`, add its entry to `FON
 It never replaces an existing release.
 Alternatively, after merging the version bump, run Release on main with the new tag and the create_tag option checked. The workflow verifies the desktop and web fonts before tagging, then downloads and compares every published asset.
 
-Pull requests touching the font sources or build scripts run Outline checks. The outlines.txt artifact lists changes in final TrueType contours and advance widths. New spurs and duplicate points fail the check, and so does any step, sliver, kink or short bend in any glyph, new or old (§, the italic g and the ogonek keep the kinks Schibsted drew). Near-smooth turns (0.5–15 degrees) and curvature ratios above 1.8 are advisory. Branches named release-X.Y.Z also build odv Math and verify all fourteen font files.
+Pull requests touching the font sources or build scripts run Outline checks. The outlines.txt artifact lists changes in final TrueType contours and advance widths. New spurs and duplicate points fail the check, and so does any step, sliver, kink or short bend in any glyph, new or old (§, the italic g and the ogonek keep the kinks Schibsted drew). Near-smooth turns (0.5–15 degrees) and curvature ratios above 1.8 are advisory. The glyph-images artifact holds every redrawn glyph before and after ([`scripts/glyph_images.py`](scripts/glyph_images.py)), and a comment on the pull request sums up what changed, how far, and whether any advance width did. Branches named release-X.Y.Z also build odv Math and verify all fourteen font files.
 
 ## How it is made
 
