@@ -63,7 +63,7 @@ To release a version: set `VERSION` in `scripts/build.py`, add its entry to `FON
 It never replaces an existing release.
 Alternatively, after merging the version bump, run Release on main with the new tag and the create_tag option checked. The workflow verifies the desktop and web fonts before tagging, then downloads and compares every published asset.
 
-Pull requests touching the font sources or build scripts run Outline checks. The outlines.txt artifact lists changes in final TrueType contours and advance widths. New spurs and duplicate points fail the check, and so does any step, sliver, kink or short bend in any glyph, new or old (§, the italic g and the ogonek keep the kinks Schibsted drew). Near-smooth turns (0.5–15 degrees) and curvature ratios above 1.8 are advisory. Branches named release-X.Y.Z also build odv Math and verify all fourteen font files.
+Pull requests touching the font sources or build scripts run Outline checks. The outlines.txt artifact lists changes in final TrueType contours and advance widths. New spurs and duplicate points fail the check, and so does any step, sliver, kink or short bend in any glyph, new or old (§, the italic g and the ogonek keep the kinks Schibsted drew). Near-smooth turns (0.5–15 degrees) and curvature ratios above 1.8 are advisory. The glyph-images artifact holds every redrawn glyph before and after ([`scripts/glyph_images.py`](scripts/glyph_images.py)), and a comment on the pull request sums up what changed, how far, and whether any advance width did. Branches named release-X.Y.Z also build odv Math and verify all fourteen font files.
 
 ## How it is made
 
@@ -90,22 +90,6 @@ python3 scripts/build.py              # draw + build all styles
 python3 scripts/build.py --no-draw    # build from the UFOs as they are (after hand edits)
 python3 scripts/build.py Regular      # one style
 python3 scripts/specimen.py           # redraw preview/glyphs.svg from the built fonts
-```
-
-Every pull request that touches `scripts/`, `sources/` or the requirements gets a glyph
-check ([`.github/workflows/check.yml`](.github/workflows/check.yml)): both the base branch
-and the pull request are built, and [`scripts/check.py`](scripts/check.py) lists every glyph
-whose outline or advance changed, reports new kinks (a point that was smooth now turning by
-more than 0.5°) and new curvature steps (one side of a join more than 1.8 times as curved as
-the other), all measured on the final TrueType outlines and only where they are new or worse
-than in the base build. It renders each changed glyph before and after, filled and as
-outlines with points, with close-ups of the new defects, and a text line per style. The
-summary goes into a comment on the pull request and the images into the `glyph-check`
-artifact. New kinks fail the check. Locally:
-
-```sh
-pip install -r requirements-check.txt
-python3 scripts/check.py base/ttf head/ttf glyph-check   # two folders of odvGrotesk-*.ttf
 ```
 
 ## odv Math
