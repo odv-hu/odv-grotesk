@@ -50,6 +50,55 @@ def joins(contour):
                 yield 'curvature-ratio', p, max(left, right)/min(left, right)
 
 
+# Schibsted's own, drawn that way: the waist of §, the lower bowl of the italic g, the ogonek's top
+DRAWN_KINKS = {'section', 'g', 'uni0123', 'uni0328'}
+
+
+def defects(contour):
+    """Breaks that no glyph should have, new or old: a step (the edge moves sideways by
+    up to a few units and goes on in its old direction), a sliver (a contour too small to
+    be drawn), a kink, and a bend left by rounding on a piece a few units long."""
+    points = [p for p, _ in contour]
+    area = sum((a.conjugate() * b).imag for a, b in zip([points[-1], *points], points)) / 2
+    if abs(area) < 400:
+        yield 'sliver', points[0], abs(area)
+        return
+    P = []
+    for i, (p, on) in enumerate(contour):
+        prev, prev_on = contour[i-1]
+        if not on and not prev_on:
+            P.append(((prev+p)/2, True))
+        P.append((p, on))
+    n = len(P)
+    angle = lambda u, v: abs(math.degrees(math.atan2((u.conjugate()*v).imag, (u.conjugate()*v).real)))
+    for i, (p, on) in enumerate(P):
+        (a, line_in), (b, line_out), c = P[i-1], P[(i+1) % n], P[(i+2) % n][0]
+        u, v, w = p-a, b-p, c-b
+        if not on or not u or not v:
+            continue
+        if line_out and abs(v) <= 6 and w and min(abs(u), abs(w)) >= 8 and angle(u, w) < 20:
+            aside = abs((u.conjugate()*v).imag)/abs(u)
+            if aside >= 0.7:
+                yield 'step', p, aside
+        if line_in and line_out:
+            continue
+        turn, short = angle(u, v), min(abs(u), abs(v))
+        if short >= 12 and 3 <= turn < 25 and short*math.sin(math.radians(turn)) >= 1.5:
+            yield 'kink', p, turn
+        elif short < 12 and 10 <= turn < 25:
+            yield 'bend', p, turn
+
+
+def check_defects(font):
+    for name in font.getGlyphOrder():
+        if font['glyf'][name].isComposite():
+            continue
+        for c in contours(font, name):
+            for kind, p, value in defects(c):
+                if kind != 'kink' or name not in DRAWN_KINKS:
+                    yield f'{name} {kind} at {p} ({value:.1f})'
+
+
 def regressions(old, new):
     baseline = [j for c in old for j in joins(c)]
     for contour in new:
@@ -92,6 +141,7 @@ def compare(before, after):
         with TTFont(before / filename) as old, TTFont(after / filename) as new:
             errors.extend(check_29(new, style))
             errors.extend(f'{style} {e}' for e in check_greek(new))
+            errors.extend(f'{style} {e}' for e in check_defects(new))
             changed = 0
             for name in sorted(set(old.getGlyphOrder()) | set(new.getGlyphOrder())):
                 a, b = [tuple(contours(f, name)) if name in f['glyf'] else None for f in (old, new)]
@@ -107,7 +157,7 @@ def compare(before, after):
             print(f'{style}: {changed} changed glyphs')
     if errors:
         raise SystemExit('\n'.join(errors))
-    print('Issue #29 junction and contour checks passed.')
+    print('Issue #29 junctions and contours, and steps, slivers, kinks and bends in every glyph: passed.')
 
 
 if __name__ == '__main__':
