@@ -12,8 +12,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag without a release, e.g. v0.3.1
+        description: Version tag, e.g. v0.3.1
         required: true
+      create_tag:
+        description: Create this new tag from main after validating the build
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,9 +44,14 @@ jobs:
             exit 1
           fi
 
+      - name: Require main for manual publication
+        if: inputs.create_tag
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+
       - uses: actions/checkout@v5
         with:
-          ref: refs/tags/${{ env.TAG }}
+          ref: ${{ inputs.create_tag && github.sha || format('refs/tags/{0}', env.TAG) }}
 
       - name: Check the version in scripts/build.py
         run: |
@@ -87,9 +96,29 @@ jobs:
           } > notes.md
           cat notes.md
 
+      - name: Verify the packaged fonts
+        run: |
+          unzip -tq "dist/odvGrotesk-$VERSION.zip"
+          python scripts/check_package.py "$VERSION"
+
+      - name: Create the validated tag on the selected main commit
+        if: inputs.create_tag
+        run: |
+          git tag "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG" fonts/webfonts/*.woff2 fonts/ttf/*.ttf fonts/otf/*.otf "dist/odvGrotesk-$VERSION.zip" \
+          gh release create "$TAG" --verify-tag fonts/webfonts/*.woff2 fonts/ttf/*.ttf fonts/otf/*.otf "dist/odvGrotesk-$VERSION.zip" \
             --title "odv Grotesk $VERSION" --notes-file notes.md
+
+      - name: Verify published downloads against the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --dir downloaded
+          for file in fonts/webfonts/*.woff2 fonts/ttf/*.ttf fonts/otf/*.otf dist/*.zip; do
+            cmp "$file" "downloaded/${file##*/}"
+          done

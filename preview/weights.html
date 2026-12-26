@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>odv Grotesk / Weight proof</title>
+<style>
+/*FONTS*/
+*{box-sizing:border-box}body{margin:0;background:#f6f5f1;color:#171715;font:15px/1.35 proof0,Arial,sans-serif;--line:#d3d3cc;--red:#c74120;--blue:#1763ae}
+main{max-width:1640px;margin:auto;padding:0 4vw 50px}
+header,nav,.tools,.line,.set,.pair{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #222;justify-content:space-between}
+h1{font-size:clamp(23px,3vw,42px);line-height:1;margin:0;font-weight:500;letter-spacing:-.045em}
+h1 span{color:#817f75}button,select,textarea,input{font:inherit;color:inherit}button,select{cursor:pointer;background:transparent;border:0;padding:8px 12px;border-radius:3px}button:hover,select:hover{background:#e5e3dd}button[aria-pressed=true]{color:white;background:#20201c}button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--blue)}
+nav{gap:4px;padding:18px 0 12px}nav button{font-size:14px}.push{margin-left:auto}
+textarea{background:white;border:1px solid var(--line);border-radius:4px;resize:vertical;display:block;width:100%;padding:12px 15px;min-height:54px;font-size:17px}
+.tools{padding:16px 0;gap:18px}.set{gap:3px}.line{gap:9px}input{accent-color:#222}input[type=range]{width:clamp(85px,12vw,205px)}
+label,output,.meta,.tag,th,td,.key{font-size:13px;font-variant-numeric:tabular-nums}.tag{color:var(--red);font-weight:500;letter-spacing:.04em}
+select{border:1px solid var(--line);padding:7px}.meta{color:#65645d}output{min-width:49px}
+#proof{border-top:1px solid #222}.pair{align-items:stretch;gap:0;border-bottom:1px solid var(--line)}
+article{flex:1;min-width:0;padding:16px 0 22px;overflow:hidden}article+article{border-left:1px solid var(--line);padding-left:2vw}article:first-child:not(:last-child){padding-right:2vw}
+.line strong{font-weight:500}.dot{display:inline-block;width:9px;height:9px;margin-right:6px;background:currentColor}.old{color:var(--blue)}.new{color:var(--red)}
+.sample{display:grid;margin-top:18px;overflow:auto;padding:.1em 0;line-height:1.28;font-synthesis:none;white-space:pre-wrap;overflow-wrap:anywhere;isolation:isolate}
+.sample div{grid-area:1/1;min-width:0}.overlay .sample div{mix-blend-mode:multiply}.overlay .sample{background:white;padding:.16em}.dark .overlay .sample{background:#171715}.dark .overlay .sample div{mix-blend-mode:screen}
+.dark #proof{background:#171715;color:white;padding:0 1.5vw;--line:#494942;--blue:#68bafa;--red:#ff845d}.dark #proof .meta{color:#b4b3ad}
+#diagnostics{margin-top:24px}summary{cursor:pointer;font-weight:500;padding:10px 0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right}th,td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-weight:500}th button{padding:3px 8px;text-decoration:underline}pre{white-space:pre-wrap;font:12px/1.5 monospace}footer{margin-top:28px;border-top:1px solid var(--line)}[hidden]{display:none!important}
+@media(max-width:800px){.pair{display:block}article+article{border:0;border-top:1px dashed var(--line);padding-left:0}.tools{gap:9px}nav button,button{padding:7px 8px}.meta.push{margin-left:0}.tools .push{margin-left:0}.sample{margin-top:9px}header{gap:10px}nav{gap:2px}}
+@media print{body{background:white}nav,.tools,textarea,footer,header button{display:none}.pair{break-inside:avoid}main{padding:0}}
+#elNav{padding:0 0 12px;gap:4px}#elNav button{font-size:14px}
+#elReport{margin:20px 0}#elReport h2{font-size:20px;font-weight:500;margin:0}
+#findings{display:grid;gap:8px;margin:12px 0}#findings button{margin:2px;padding:4px 9px;background:white;border:1px solid var(--line);font-size:18px}
+#findings button:hover{border-color:var(--red)}#findings strong{font-size:14px;font-weight:500;margin-right:10px}
+#elReport td button{font-size:16px;padding:1px 5px;text-decoration:underline}
+</style>
+<main>
+<header><h1>odv Grotesk <span>/ Weight study</span></h1><div class="line"><span class="tag">DESIGN PROOF</span><button id="invert">Invert</button><button id="reset">Reset</button></div></header>
+<nav id="presets" aria-label="Text samples"></nav>
+<div class="set" id="elNav" hidden aria-label="Greek samples"></div>
+<button id="noKern" hidden aria-pressed="false">Kerning off</button>
+<textarea rows="2" id="copy" aria-label="Edit comparison text" spellcheck="false"></textarea>
+<div class="tools">
+<div class="set" id="modes" aria-label="Comparison mode"></div>
+<select id="weight" aria-label="Weight"><option value="-1">All weights</option><option value="0">Regular</option><option value="1">Medium</option><option value="2">Bold</option></select>
+<button id="italic" aria-pressed="false"><i>Italic</i></button>
+<label class="line">Size <input id="size" type="range" min="9" max="280" value="44"><output id="px"></output></label>
+<label class="line" id="blendLabel" hidden>Mix <input id="blend" type="range" min="0" max="100" value="50"></label>
+<button class="push" id="swap">⇄ &nbsp;Swap</button>
+</div>
+<section id="proof" aria-label="Font comparison"></section>
+<section id="elReport" hidden>
+<h2>Greek spacing</h2>
+<p class="meta" id="elNote"></p>
+<div class="scroll"><table id="elTable"></table></div>
+<div id="findings"></div>
+<details><summary>How to read these measurements</summary>
+<p>Each row covers all Greek letters paired on either side of the 20 accented letters, including mixed-case stress tests. HarfBuzz applies kerning before measurement. Contact means the two filled outlines touch or overlap on a sampled horizontal line. A negative gap indicates overlapping horizontal extents. Select a pair to compare both versions.</p>
+<p>Extra space compares the median gap across the middle 60% of the x-height with the corresponding unaccented pair. The table reports kerned distances and both contact counts. The wider-pair list shows increases above 0.025 em since the base build. Greek and Latin ink percentages compare lowercase alphabets with each letter counted once. NFC and NFD show precomposed and decomposed text.</p>
+</details></section>
+<details id="diagnostics" open><summary>Measurements &nbsp; <span class="meta">Select a letter to inspect its join</span></summary>
+<div class="scroll"><table id="numbers"></table></div>
+<p class="meta">Ink is the outline area of a–z divided by their combined advance and x-height. Stem is measured on n in font units (2048 per em). Contrast compares the bottom of o with that stem. Letter columns estimate the narrowest notch-to-outline distance as a percentage of the stem, measured upright after removing slant. These are geometric comparisons, not manufacturing limits.</p>
+</details>
+<footer><details><summary>About this proof &amp; font licence</summary><p>Both families are embedded. No installation or network connection is required. Blue marks the base build and red the proposed build. Your text stays in this tab.</p><pre><!--LICENSE--></pre></details></footer>
+</main>
+<script>
+const stats=/*STATS*/, $=id=>document.getElementById(id);
+const greekSamples=/*GREEK*/;
+let elIndex=0, noKern=false;
+const samples=[
+ ['Headings','Épületgépészet\nHőátbocsátás',44],
+ ['Running text','A külső fal hőátbocsátási tényezője a rétegrendtől és a hőhidak hatásától függ. A csomópontok mentén a hőáramsűrűség jelentősen eltérhet a falszakasz közepén mért értéktől.',18],
+ ['Joins','n m h u r\nb d p q a',79],
+ ['Drawing','A–01    I. emelet    M 1:50\n01.12   Fürdőszoba   6,25 m²\n±0,00   +3,20   −2,85   ⌀16/150',23],
+ ['Hungarian','Árvíztűrő tükörfúrógép\nŐRMEZŐ  •  MŰHELY',36],
+ ['Greek',greekSamples[0][1],greekSamples[0][2]],
+ ['Research','U = 0,24 W/(m²·K)\nΨ = 0,035 W/(m·K)\nλ   χ   σ   μ   α   β   ∇   ΔT',30],
+ ['Figures','0123456789\n1967–2026   1,11   8,88',39]
+];
+const names=['Regular','Medium','Bold'], versions=/*VERSIONS*/, modes=['Side by side','Overlay','Switch'];
+let mode=0,it=false,order=0,selected=0;
+function buttons(id,titles,active,callback){
+ const box=$(id);box.replaceChildren();
+ titles.forEach((text,i)=>{const b=document.createElement('button');b.textContent=text;b.setAttribute('aria-pressed',active===i);b.onclick=()=>callback(i);box.append(b)})
+}
+const greekIndex=samples.findIndex(s=>s[0]==='Greek');
+function greekText(i){
+ selected=greekIndex;elIndex=i;$('copy').value=greekSamples[i][1];$('size').value=greekSamples[i][2];draw()
+}
+function inspectPair(text,w){
+ elIndex=-1;mode=0;$('weight').value=w;$('copy').value=text;
+ $('size').value=Math.min(168,Math.floor(innerWidth*.33));draw();
+ $('elNav').scrollIntoView({block:'start'})
+}
+function greekReport(weights){
+ const table=$('elTable'),findings=$('findings');findings.replaceChildren();
+ const info=stats[1][0].el;
+ $('elNote').textContent=info.pairs.toLocaleString('en-US')+' fixed pairs per style · '+info.upm+' units/em · Select any pair below to enlarge it. Editing the text changes the preview only.';
+ table.innerHTML='<thead><tr><th>Build / style</th><th>Greek ink</th><th>Latin ink</th><th>NFC = NFD</th><th>Contacts on / off</th><th>Sample contacts</th><th>Min. gap</th><th>Max. extra</th></tr></thead><tbody></tbody>';
+ function button(parent,text,w){
+  const b=document.createElement('button');b.textContent=text;b.lang='el';
+  b.onclick=()=>inspectPair(text,w);parent.append(b)
+ }
+ for(const w of weights){
+  const k=w+(it?3:0),style=names[w]+(it?' Italic':'');
+  for(const g of [order,1-order]){
+   const m=stats[g][k].el,r=table.tBodies[0].insertRow();
+   r.innerHTML='<td class="'+(g?'new':'old')+'">'+versions[g]+' '+style+'</td>';
+   for(const v of [m.greek+'%',m.latin+'%',(m.normalized-m.mismatches.length)+' / '+m.normalized,m.contacts.length+' / '+m.plainContacts.length,m.sampleContacts.length])r.insertCell().textContent=v;
+   for(const [text,value] of [[m.closest,m.minGap],[m.widest,m.maxExtra]]){
+    const c=r.insertCell();button(c,text,w);c.append(' '+Math.round(value))
+   }
+  }
+  const m=stats[1][k].el;
+  for(const [label,pairs] of [['New contacts',m.newContacts],['Cleared lowercase pairs',stats[0][k].el.contacts.filter(t=>t===t.toLowerCase()&&!m.contacts.includes(t))],['Wider pairs',m.wider],['Existing lowercase contacts',m.contacts.filter(t=>t===t.toLowerCase()&&!m.newContacts.includes(t))],['Encoding differences',m.mismatches]]){
+   if(!pairs.length)continue;
+   const box=document.createElement('div'),title=document.createElement('strong');
+   title.textContent=style+' · '+label+' ('+pairs.length+')';box.append(title);
+   for(const t of pairs.slice().sort((a,b)=>Number(b===b.toLowerCase())-Number(a===a.toLowerCase())))button(box,t,w);
+   findings.append(box)
+  }
+ }
+}
+function sample(i){if(i===greekIndex)return greekText(0);selected=i;$('copy').value=samples[i][1];$('size').value=samples[i][2];draw()}
+function pick(ch,w){selected=-1;$('copy').value=ch;$('size').value=220;$('weight').value=w;mode=1;$('blend').value=50;draw();$('copy').scrollIntoView({block:'start'})}
+function draw(){
+ buttons('presets',samples.map(s=>s[0]),selected,sample);
+ buttons('modes',modes,mode,i=>{mode=i;draw()});
+ $('italic').setAttribute('aria-pressed',it);$('blendLabel').hidden=mode!==1;
+ $('swap').textContent=mode===2?'Show '+versions[1-order]:'⇄  Swap';
+ $('px').value=$('size').value+' px';
+ let weights=+$('weight').value<0?[0,1,2]:[+$('weight').value];
+ const greek=selected===greekIndex;
+ $('noKern').hidden=$('elNav').hidden=$('elReport').hidden=!greek;
+ $('noKern').setAttribute('aria-pressed',noKern);$('diagnostics').hidden=greek;
+ $('copy').lang=greek?'el':'';
+ if(greek){buttons('elNav',greekSamples.map(s=>s[0]),elIndex,greekText);greekReport(weights)}
+ const letters=Object.keys(stats[0][0].joins),proof=$('proof');proof.replaceChildren();
+ const table=$('numbers');table.innerHTML='<thead><tr><th>Style</th><th>Ink</th><th>Stem</th><th>Contrast</th>'+letters.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody></tbody>';
+ for(const w of weights){
+  const k=w+(it?3:0),style=names[w]+(it?' Italic':''),pair=document.createElement('div');
+  pair.className='pair'+(mode===1?' overlay':'');proof.append(pair);
+  for(const g of [order,1-order]){
+   const m=stats[g][k],label=j=>'<span class="'+(j?'new':'old')+'"><i class="dot"></i>'+versions[j]+'</span>';
+   let row=table.tBodies[0].insertRow();row.innerHTML='<td>'+label(g)+' &nbsp;'+style+'</td><td>'+m.ink.toFixed(2)+'%</td><td>'+m.stem+'</td><td>'+m.contrast.toFixed(3)+'</td>';
+   for(const c of letters){let b=document.createElement('button');b.textContent=m.joins[c]+'%';b.title='Inspect '+c+' in '+style;b.onclick=()=>pick(c,w);row.insertCell().append(b)}
+   if(mode!==0&&g!==order)continue;
+   const panel=document.createElement('article');pair.append(panel);
+   panel.innerHTML='<div class="line">'+label(g)+(mode===1?label(1-g):'')+'<strong>'+style+'</strong><span class="meta push">'+(mode===1?'Shared ink appears darker on white':greek?m.el.greek.toFixed(2)+'% Greek ink':m.ink.toFixed(2)+'% ink &nbsp; / &nbsp; '+m.stem+' units')+'</span></div>';
+   const block=document.createElement('div');block.className='sample';if(greek)block.lang='el';panel.append(block);
+   block.style.fontKerning=greek&&noKern?'none':'normal';block.style.fontSize=$('size').value+'px';block.style.fontWeight=[400,500,700][w];block.style.fontStyle=it?'italic':'normal';
+   for(const j of (mode===1?[g,1-g]:[g])){
+    const d=document.createElement('div');d.textContent=$('copy').value;d.style.fontFamily='proof'+j;
+    if(mode===1){d.className=j?'new':'old';d.style.opacity=Math.min(1,(j===g?100-$('blend').value:+$('blend').value)/50)}
+    block.append(d)
+   }
+  }
+ }
+}
+$('copy').oninput=()=>{if(selected===greekIndex)elIndex=-1;else selected=-1;draw()};
+for(const id of ['weight','size','blend'])$(id).oninput=draw;
+$('italic').onclick=()=>{it=!it;draw()};
+$('swap').onclick=()=>{order=1-order;draw()};
+$('invert').onclick=()=>{$('invert').setAttribute('aria-pressed',document.body.classList.toggle('dark'))};
+$('noKern').onclick=()=>{noKern=!noKern;draw()};
+$('reset').onclick=()=>{noKern=false;mode=order=0;it=false;$('weight').value=-1;$('blend').value=50;document.body.classList.remove('dark');$('invert').setAttribute('aria-pressed',false);sample(0)};
+sample(location.hash==="#greek"?greekIndex:0);
+Promise.all([...document.fonts].map(face=>face.load())).catch(()=>{$('proof').textContent='The embedded fonts could not load. Download this HTML file and open it in a browser.'});
+</script>
+</html>

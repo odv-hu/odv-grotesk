@@ -19,6 +19,7 @@ It is an independent modified version under the Open Font License, not affiliate
 | Greek lowercase | γ δ ε ζ η θ ι κ λ ν ξ ο ρ σ ς τ υ φ χ ψ ω, plus ϵ and ϕ (the symbol forms LaTeX uses for `\epsilon` and `\phi`) |
 | Greek accents | ά έ ή ί ό ύ ώ ϊ ϋ ΐ ΰ, Ά Έ Ή Ί Ό Ύ Ώ Ϊ Ϋ, ΄ ΅ (monotonic). Combining accents sit on every Greek letter |
 | Maths | ∇ ∈ ∉ ∀ ∃ ∓ ⋅ ∼ ⊥ ∩ ∪ ⊂ ⊃ ⊆ ⊇ ∧ ∨ ⇒ ⇔ ∝ ∥ ∠ △ |
+| Technical | ⌀ (diameter sign: a circle as tall as the figures, struck through as Ø is, spaced like 0) |
 
 Styles: Regular, Medium, Bold and their italics (Schibsted's static weights, not the variable font).
 Still missing: the rest of the maths symbols (they come when a text needs them - we deal with mostly building physics-related problems, consider our use case limited).
@@ -47,7 +48,7 @@ Still missing: the rest of the maths symbols (they come when a text needs them -
 | figures | equal width by default, so columns of numbers line up even in programs that apply no OpenType features (CAD and drafting software, many table tools). Each is the proportional figure's own drawing in a narrower slot than Schibsted's tabular figures (1200 units instead of 1300), so running text is not spread out; the 1 keeps Schibsted's tabular 1, whose foot fills the slot. Regular and Medium share the width, so a total in Medium lines up under Regular rows; Bold's is 1260, so its 4 has the room Medium's has. The proportional figures are still there behind `pnum`, and fractions, superiors and ordinals work from either |
 | kerning | no letter is kerned further from a round than from a stem: lowercase rounds (o b p e c s before o d c e q a s), capital rounds (O D Q C G S B P before O C G Q S) and the figures among themselves, so `pod`, `OCO` and `1960` sit evenly. z is pulled half as close to o c e s. The en dash keeps from a figure the distance one 0 keeps from the next, so year ranges such as 1967–2026 are not crowded, in both kinds of figures |
 | corners | where a straight edge turns through a quarter into another by way of a curve (the hooks of f j t y l, g's ear, a's spur, { } ∫ ƒ, the drawn ζ ξ ς τ), the curve is redrawn so its curvature rises from nothing and falls back to nothing, with no point where the bend starts. It starts where the old curve did. The short flat that thinning leaves at the top of an arch or the bottom of a bowl is not an edge, so the arches of n h m u U J β ß ℓ μ keep their round shoulders |
-| curves | Schibsted's own small kinks straightened and curvature steps between quadratic pieces evened out, in every glyph. Smooth points stay smooth when rounded to whole units |
+| curves | Schibsted's own small kinks straightened and curvature steps between quadratic pieces evened out, in every glyph. Smooth points stay smooth when rounded to whole units, and curves that the reshaping leaves in many short pieces are fitted again with a few ([`scripts/polish.py`](scripts/polish.py)), within 1.4 units |
 
 Accented forms (Í, é, ą, ç…), IJ, the fi ligatures and Greek Ι are built from these glyphs and follow them. Č č Ě ě ň ř Š š Ť Ž ž ǎ Ǧ, which Schibsted draws as single outlines, are rebuilt as the letter and its caron so they follow too.
 The changes are recipes in [`scripts/modify.py`](scripts/modify.py) (the terminal taper in [`scripts/taper.py`](scripts/taper.py), the eased corners in [`scripts/fair.py`](scripts/fair.py)), applied to each style at build time.
@@ -60,6 +61,9 @@ They are not kept in git.
 To release a version: set `VERSION` in `scripts/build.py`, add its entry to `FONTLOG.txt`, commit, then push the tag `v<version>`.
 [`.github/workflows/release.yml`](.github/workflows/release.yml) builds every style from the committed UFOs and publishes the release with the FONTLOG entry as notes.
 It never replaces an existing release.
+Alternatively, after merging the version bump, run Release on main with the new tag and the create_tag option checked. The workflow verifies the desktop and web fonts before tagging, then downloads and compares every published asset.
+
+Pull requests touching the font sources or build scripts run Outline checks. The outlines.txt artifact lists changes in final TrueType contours and advance widths. New spurs and duplicate points fail the check, and so does any step, sliver, kink or short bend in any glyph, new or old (§, the italic g and the ogonek keep the kinks Schibsted drew). Near-smooth turns (0.5–15 degrees) and curvature ratios above 1.8 are advisory. Branches named release-X.Y.Z also build odv Math and verify all fourteen font files.
 
 ## How it is made
 
@@ -120,3 +124,11 @@ The Greek letters here are for running text, Keynote and the website.
 SIL Open Font License 1.1, see [OFL.txt](OFL.txt). Changes are logged in [FONTLOG.txt](FONTLOG.txt).
 The original design is © 2023 The Schibsted-Grotesk Project Authors.
 odv Math is under the GUST Font License, as New Computer Modern (© Antonis Tsolomitis, after Computer Modern by Donald E. Knuth) is.
+
+### Comparing Greek spacing
+
+Open the type-proof artifact from Outline checks and choose Greek. The proof embeds both builds. Select a flagged pair to enlarge it, or use the paragraph, word, accent, normalization and equation samples. The measurements use a fixed corpus even while you edit the preview.
+
+To generate the same files locally, install NumPy and HarfBuzz's `hb-shape` command, then run `python3 scripts/weight_proof.py base/fonts/ttf fonts/ttf comparison.html`. The adjacent `comparison.greek.json` contains all pair measurements and style comparisons.
+
+HarfBuzz shapes 2,360 ordered pairs per style with kerning enabled and disabled. The final Greek pass in `scripts/greek_finish.py` reserves 32 units of horizontal clearance for accents. Individual pair adjustments reclaim surplus space in kerned Greek text. The same pass fits the two bowls of ω with mirrored quadratic curves and joins the bowl of σ to its top bar with a horizontal tangent. The Curves and Clearance presets show both changes. At each integer row centre, sampled outlines give the signed horizontal gap and filled intervals confirm contact. Quadratics use 24 steps. A contact is a review flag, including mixed-case stress tests. Very small details can fall between samples. Extra space compares the median gap over 20–80% of x-height with the pair without accents. The report lists gaps over 0.1 em above the control and highlights increases over 0.025 em relative to the base build. These thresholds guide visual review. Ink percentages compare equally weighted lowercase alphabets. The NFC/NFD check compares glyphs, positions and advances after shaping.
