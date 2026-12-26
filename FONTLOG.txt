@@ -12,6 +12,14 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.5.1 (2026-12-26)
+- odv Grotesk Technical has four styles: Regular, Bold and their italics. Medium
+  and Medium Italic are gone from it. Windows keeps Medium in a family of its
+  own, macOS in the main one, so a drawing set in it could lose its font between
+  the two. The four that stay have the same family name on both.
+- odv Grotesk keeps its six styles. It and odv Math are as in 0.5.0, apart from
+  the version number.
+
 0.5.0 (2026-12-26)
 - New family: odv Grotesk Technical, for drawings and schedules, in the same six
   styles. From now on odv Grotesk, odv Grotesk Technical and odv Math are
