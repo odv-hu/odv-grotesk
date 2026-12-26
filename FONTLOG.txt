@@ -12,6 +12,19 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.4.2 (2026-12-26)
+- Joins have a least thickness. Where an arch or a bowl runs into its stem, the
+  stroke is at least 0.64 (Regular), 0.59 (Medium) and 0.48 (Bold) of the
+  stem: what the upright n has had since 0.4.0, so h m r u b d p q a now
+  match it. The thinnest was 0.55, 0.48 and 0.37, all in d.
+- Italics: at least 0.57, 0.53 and 0.43, mostly in n h m, where it was 0.47,
+  0.42 and 0.32. All the way to the uprights' would fill the notches and
+  flatten the arches.
+- The outside of the arch moves out at the stem and not at all at its top or
+  bottom. Counters, stems and advance widths do not change. The þ and the
+  Greek α η μ follow, and so do the accented letters.
+- The outline check fails on a join thinner than this.
+
 0.4.1 (2026-12-26)
 - Italics: no more steps of 1-3 units where a stem takes over from a curve in
   the drawn υ ψ ρ η τ γ Γ. The stems now start where the curve's own edge

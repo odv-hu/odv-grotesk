@@ -5,6 +5,9 @@ from pathlib import Path
 
 from fontTools.ttLib import TTFont
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import join_floor  # noqa: E402
+
 
 def contours(font, name):
     glyf = font['glyf']
@@ -145,6 +148,7 @@ def compare(before, after):
             errors.extend(check_29(new, style))
             errors.extend(f'{style} {e}' for e in check_greek(new))
             errors.extend(f'{style} {e}' for e in check_defects(new))
+            errors.extend(f'{style} {e}' for e in join_floor.too_thin(new))
             changed = 0
             for name in sorted(set(old.getGlyphOrder()) | set(new.getGlyphOrder())):
                 a, b = [tuple(contours(f, name)) if name in f['glyf'] else None for f in (old, new)]
