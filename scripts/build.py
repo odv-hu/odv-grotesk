@@ -2,7 +2,8 @@
 Greek accents (scripts/accents.py), the Greek letters kerned like their Latin
 models, rounds no longer kerned apart and en dashes spaced from figures
 (scripts/kern.py), sidebearings taken over from Schibsted's kerning
-(scripts/space.py), and equal-width figures by default (scripts/figures.py).
+(scripts/space.py), and equal-width figures by default (scripts/figures.py). Then
+odv Grotesk Technical from each finished style (scripts/technical.py).
 
     python3 scripts/build.py            # draw the added glyphs, then build all styles
     python3 scripts/build.py --no-draw  # build from sources/*.ufo as they are
@@ -33,9 +34,10 @@ import kern  # noqa: E402
 import modify  # noqa: E402
 import polish  # noqa: E402
 import space  # noqa: E402
+import technical  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '0.4.2'
+VERSION = '0.5.0'
 FAMILY = 'odv Grotesk'
 PS_FAMILY = 'odvGrotesk'
 UPSTREAM_COMMIT = 'd485f61f105e1b3935f4d21dfb4d371359798603'  # Schibsted Grotesk 1.100
@@ -143,6 +145,18 @@ def rename(tt):
     os2.ulCodePageRange1 |= 1 << 3           # 1253 Greek
 
 
+def write(tt, family, style, hinted):
+    out = ROOT / 'fonts' / 'ttf' / f'{family}-{style}.ttf'
+    out.parent.mkdir(parents=True, exist_ok=True)
+    # hints on the .ttf only, the webfonts stay unhinted (scripts/hint.py)
+    (hint.hint(tt) if hinted else tt).save(out)
+    web = ROOT / 'fonts' / 'webfonts' / f'{family}-{style}.woff2'
+    web.parent.mkdir(parents=True, exist_ok=True)
+    tt.flavor = 'woff2'
+    tt.save(web)
+    return out
+
+
 def build(style, redraw, hinted=False):
     src = upstream(style)
     ufo_path = ROOT / 'sources' / f'{style}.ufo'
@@ -172,14 +186,9 @@ def build(style, redraw, hinted=False):
     greek_finish.protect_accents(tt)
     polish.anchor(tt)
     rename(tt)
-    out = ROOT / 'fonts' / 'ttf' / f'{PS_FAMILY}-{style}.ttf'
-    out.parent.mkdir(parents=True, exist_ok=True)
-    # hints on the .ttf only, the webfonts stay unhinted (scripts/hint.py)
-    (hint.hint(tt) if hinted else tt).save(out)
-    web = ROOT / 'fonts' / 'webfonts' / f'{PS_FAMILY}-{style}.woff2'
-    web.parent.mkdir(parents=True, exist_ok=True)
-    tt.flavor = 'woff2'
-    tt.save(web)
+    tech = technical.technical(tt)
+    out = write(tt, PS_FAMILY, style, hinted)
+    write(tech, technical.PS_FAMILY, style, hinted)
     print(f'{out.name}: {len(added)} glyphs added, {kerned} Greek letters kerned, '
           f'{len(eased)} corners eased, {len(faired)} outlines smoothed; moved {spaced}, dashes opened {dashed}; '
           f'figures {figured}; {len(cleaned)} outlines cleaned, '

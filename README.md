@@ -3,6 +3,8 @@
 A modified Schibsted Grotesk family, extended with Greek and maths characters.
 Primarily designed for odv.hu and LaTeX writing.
 
+The family has three members, released together under one version: **odv Grotesk** for text, **odv Grotesk Technical** for drawings and schedules, and **odv Math** for equations.
+
 ![odv Grotesk: capitals, lowercase, accents, Greek, figures, punctuation and maths in a grid](preview/glyphs.svg)
 
 [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) covers Latin but has only eight Greek letters (Δ Π Σ Ω α β μ π) and a partial set of maths symbols.
@@ -56,7 +58,7 @@ The changes are recipes in [`scripts/modify.py`](scripts/modify.py) (the termina
 
 ## Download
 
-Built fonts are on the [Releases page](https://github.com/odv-hu/odv-grotesk/releases), one release per version: `odvGrotesk-*.woff2` for the web, `odvGrotesk-*.ttf` for macOS and LuaLaTeX, `odvMath-Regular.otf` / `.woff2` (the maths font, below), or a zip with all of them and their licences.
+Built fonts are on the [Releases page](https://github.com/odv-hu/odv-grotesk/releases), one release per version: `odvGrotesk-*.woff2` for the web, `odvGrotesk-*.ttf` for macOS and LuaLaTeX, `odvGroteskTechnical-*` for CAD (below), `odvMath-Regular.otf` / `.woff2` (the maths font, below), or a zip with all of them and their licences.
 They are not kept in git.
 
 To release a version: set `VERSION` in `scripts/build.py`, add its entry to `FONTLOG.txt`, commit, then push the tag `v<version>`.
@@ -83,7 +85,8 @@ Accented Greek is built by [`scripts/accents.py`](scripts/accents.py): every Gre
 [`scripts/build.py`](scripts/build.py) downloads the pinned Schibsted Grotesk release, merges the glyphs from the UFOs, adds the Greek kerning, renames the family and writes:
 
 - `fonts/ttf/odvGrotesk-*.ttf` for macOS and LuaLaTeX,
-- `fonts/webfonts/odvGrotesk-*.woff2` for the website.
+- `fonts/webfonts/odvGrotesk-*.woff2` for the website,
+- `odvGroteskTechnical-*` in both folders, made from the finished odv Grotesk by [`scripts/technical.py`](scripts/technical.py).
 
 ```sh
 pip install -r requirements.txt
@@ -104,6 +107,16 @@ python3 scripts/hint.py fonts/ttf/*.ttf -o hinted/        # hint an existing bui
 pip install -r requirements-check.txt                     # freetype-py, uharfbuzz, Pillow
 python3 scripts/hintsheet.py fonts/ttf hinted preview/hinting.png upstream
 ```
+
+## odv Grotesk Technical
+
+For drawings, where notes, dimensions and room stamps have to stay where they were put. The letters, their widths and their kerning are odv Grotesk's: the build stops if a shared character differs. What differs:
+
+- **Its own family name.** Both can be installed side by side, and a drawing set in Technical does not move when odv Grotesk is updated.
+- **One line height.** odv Grotesk carries two, 2528 units and, for older Windows programs, 3070 (2048 to the em). Technical has 2528 everywhere. All Hungarian letters fit; only Ǻ ǻ ĺ ĥ, and Ọ in Bold, reach past it.
+- **More characters:** subscripts ₀–₉ (CO₂), the hyphens U+2010 and U+2011 (no line break), thin (U+2009), narrow no-break (U+202F), hair, figure, punctuation, en and em spaces, and □ for square sections, beside ⌀.
+
+It is a trial version: until Technical 1.0 its widths and line height can still change, and line breaks in a drawing with them (#52).
 
 ## odv Math
 
