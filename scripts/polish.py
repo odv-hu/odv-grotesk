@@ -479,3 +479,43 @@ def polish(tt, skip=()):
         tt['hmtx'][name] = tt['hmtx'][name][0], g.xMin
         done[name] = total
     return done
+
+
+def _anchored(pts):
+    """A contour of off-curve points only, [(x, y)], as [(x, y, on)] with one of the
+    points TrueType implies halfway between them written out: at an extreme if it can,
+    and where that is a whole unit, so the shape stays exactly as it was."""
+    n = len(pts)
+
+    def cost(i):
+        (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
+        return ((x0 + x1) % 2 + (y0 + y1) % 2, x0 != x1 and y0 != y1)
+    i = min(range(n), key=cost)
+    (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
+    rest = pts[i + 1:] + pts[:i + 1]
+    return [((x0 + x1) // 2, (y0 + y1) // 2, True)] + [(x, y, False) for x, y in rest]
+
+
+def anchor(tt):
+    """Give every contour an on-curve point. TrueType allows contours without one, but
+    not every CAD program and PDF writer reads them. Returns the names of the glyphs changed."""
+    glyf, done = tt['glyf'], []
+    for name in tt.getGlyphOrder():
+        g = glyf[name]
+        if g.isComposite() or g.numberOfContours <= 0:
+            continue
+        pts, ends, start, changed = [], [], 0, False
+        for e in g.endPtsOfContours:
+            c = [(*g.coordinates[i], bool(g.flags[i] & 1)) for i in range(start, e + 1)]
+            start = e + 1
+            if not any(on for *_, on in c):
+                c, changed = _anchored([(x, y) for x, y, _ in c]), True
+            pts += c
+            ends.append(len(pts) - 1)
+        if changed:
+            g.coordinates = GlyphCoordinates([(x, y) for x, y, _ in pts])
+            g.flags = array.array('B', [int(on) for *_, on in pts])
+            g.endPtsOfContours = ends
+            g.recalcBounds(glyf)
+            done.append(name)
+    return done

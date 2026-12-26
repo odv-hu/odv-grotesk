@@ -57,8 +57,11 @@ DRAWN_KINKS = {'section', 'g', 'uni0123', 'uni0328'}
 def defects(contour):
     """Breaks that no glyph should have, new or old: a step (the edge moves sideways by
     up to a few units and goes on in its old direction), a sliver (a contour too small to
-    be drawn), a kink, and a bend left by rounding on a piece a few units long."""
+    be drawn), a kink, a bend left by rounding on a piece a few units long, and a contour
+    of off-curve points only, which some CAD programs and PDF writers cannot read."""
     points = [p for p, _ in contour]
+    if not any(on for _, on in contour):
+        yield 'no on-curve point', points[0], 0
     area = sum((a.conjugate() * b).imag for a, b in zip([points[-1], *points], points)) / 2
     if abs(area) < 400:
         yield 'sliver', points[0], abs(area)
