@@ -45,8 +45,12 @@ class LayoutTest(unittest.TestCase):
     def test_new_characters_are_fine(self):
         self.assertEqual(self.kinds(extra='□₂'), set())
 
-    def test_one_width_moves_lines(self):
-        self.assertEqual(self.kinds(a=1260), {'widths', 'line breaks'})
+    def test_one_width(self):
+        # too little to push a word over in this font, whose other widths are all equal
+        self.assertEqual(self.kinds(a=1201), {'widths'})
+
+    def test_a_width_that_moves_lines(self):
+        self.assertEqual(self.kinds(a=1700), {'widths', 'line breaks'})
 
     def test_kerning_alone(self):
         self.assertEqual(self.kinds(kern=-60), {'kerning'})
