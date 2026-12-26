@@ -61,6 +61,17 @@ jobs:
       - name: Draw every redrawn glyph before and after
         if: always() && steps.build.outcome == 'success'
         run: python scripts/glyph_images.py base/fonts/ttf fonts/ttf glyph-images
+      - name: Fetch the last release
+        if: always() && steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.ttf' --dir last-release
+      # Reports only. From odv Grotesk Technical 1.0 on, --hold odvGroteskTechnical (#52).
+      - name: Compare the layout with the last release
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          python scripts/check_layout.py last-release fonts/ttf --report layout.md
+          { echo; cat layout.md; } >> glyph-images/summary.md
       - uses: actions/upload-artifact@v4
         if: always() && steps.build.outcome == 'success'
         with:

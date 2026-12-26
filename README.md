@@ -117,7 +117,11 @@ For drawings, where notes, dimensions and room stamps have to stay where they we
 - **One line height.** odv Grotesk carries two, 2528 units and, for older Windows programs, 3070 (2048 to the em). Technical has 2528 everywhere. All Hungarian letters fit; only Ǻ ǻ ĺ ĥ, and Ọ in Bold, reach past it.
 - **More characters:** subscripts ₀–₉ (CO₂), the hyphens U+2010 and U+2011 (no line break), thin (U+2009), narrow no-break (U+202F), hair, figure, punctuation, en and em spaces, and □ for square sections, beside ⌀.
 
-It is a trial version: until Technical 1.0 its widths and line height can still change, and line breaks in a drawing with them (#52).
+It is a trial version: until Technical 1.0 its widths and line height can still change, and line breaks in a drawing with them (#52). [`scripts/check_layout.py`](scripts/check_layout.py) compares every build with the last release: names, line height, widths, kerning, and where sample notes break into lines. It reports for now; from 1.0 on a change in Technical will fail.
+
+```sh
+python3 scripts/check_layout.py last-release fonts/ttf    # two folders of .ttf files
+```
 
 ## odv Math
 
