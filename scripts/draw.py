@@ -105,6 +105,43 @@ def _cb(contour):
     return p.bounds
 
 
+def _extremes(p):
+    """{'left', 'right', 'bottom', 'top': (x, y)}: where the outline of `p` reaches
+    furthest each way, i.e. where its edge runs exactly upright or level. In an
+    un-slanted italic those points are not opposite each other, nor at half height,
+    so a stem that takes over from a curve has to start at them, one by one."""
+    pts, cur = [], None
+    for verb, args in p:                          # move, line, quad, close
+        if not args:
+            continue
+        P = [cur, *args]
+        for k in (0, 1) if len(P) > 2 else ():    # curves: where they turn back in x or y
+            v = [q[k] for q in P]
+            if len(P) == 3:                       # where the derivative is 0
+                roots = [(v[0] - v[1]) / (v[0] - 2 * v[1] + v[2])] if abs(v[0] - 2 * v[1] + v[2]) > 1e-9 else []
+            elif len(P) == 4:
+                a, b, c = v[3] - 3 * v[2] + 3 * v[1] - v[0], 2 * (v[2] - 2 * v[1] + v[0]), v[1] - v[0]
+                disc = b * b - 4 * a * c
+                if abs(a) < 1e-9:
+                    roots = [-c / b] if abs(b) > 1e-9 else []
+                else:
+                    roots = [(-b + r * math.sqrt(disc)) / (2 * a) for r in (1, -1)] if disc >= 0 else []
+            else:
+                roots = []
+            n = len(P) - 1
+            pts += [tuple(sum(math.comb(n, i) * (1 - t) ** (n - i) * t ** i * P[i][m] for i in range(n + 1))
+                          for m in (0, 1)) for t in roots if 0 < t < 1]
+        cur = args[-1]
+        pts.append(tuple(cur))
+    return {'left': min(pts), 'right': max(pts),
+            'bottom': min(pts, key=lambda q: q[1]), 'top': max(pts, key=lambda q: q[1])}
+
+
+def _counter(p):
+    """The largest counter of `p`, as a filled shape."""
+    return subtract(_filled(p), p)
+
+
 def para(x0, y0, x1, y1, w):
     """A diagonal stroke with horizontal ends, `w` wide measured horizontally."""
     return polygon((x0 - w / 2, y0), (x0 + w / 2, y0), (x1 + w / 2, y1), (x1 - w / 2, y1))
@@ -120,7 +157,9 @@ def r_rho(f):
     o, p = f.bounds('o'), f.bounds('p')
     sx = (p[2] - p[0]) / (o[2] - o[0])
     bowl = transform(f.path('o'), a=sx, e=p[0] - o[0] * sx)
-    stem = rect(p[0], f.desc, p[0] + f.V, (o[1] + o[3]) / 2)
+    mid = (o[1] + o[3]) / 2
+    # up the left side to where the bowl's edge runs upright, so stem and bowl share one edge
+    stem = polygon((p[0], f.desc), (p[0] + f.V, f.desc), (p[0] + f.V, mid), (p[0], _extremes(bowl)['left'][1]))
     return union(bowl, stem), f.adv('p')
 
 
@@ -185,6 +224,17 @@ def r_epsilon(f):               # ε (\varepsilon)
     return f.fit(out, L, f.SBr * 0.7)
 
 
+def _split(p):
+    """The contours of `p`, each as a path of its own."""
+    import pathops
+    out = []
+    for c in p.contours:
+        q = pathops.Path()
+        c.draw(q.getPen())
+        out.append(q)
+    return out
+
+
 def _filled(p):
     """The outline's outer contour, filled: the glyph with its counters closed."""
     import pathops
@@ -237,7 +287,15 @@ def r_gamma(f):
     arms = union(para(l, f.xh, cx, 0, d), para(r, f.xh, cx, 0, d))
     arms = intersect(arms, rect(-BIG, 0, BIG, f.xh))
     tail = rect(cx - f.V / 2, f.desc, cx + f.V / 2, f.H)
-    return f.fit(union(arms, tail), f.SBd, f.SBd)
+    # the arms are a little wider than the tail at the baseline: each outer edge runs
+    # on until it meets the tail's, instead of stepping in to it
+    k = (cx - l) / f.xh
+    y0 = -(d - f.V) / 2 / k
+    outer = polygon((cx - f.V / 2, y0), (cx + f.V / 2, y0),
+                    (cx + f.V / 2 + k * (f.xh - y0), f.xh), (cx - f.V / 2 - k * (f.xh - y0), f.xh))
+    arms = union(arms, intersect(outer, rect(-BIG, -BIG, BIG, f.H)))
+    return f.fit(intersect(union(arms, tail), union(outer, rect(cx - f.V / 2, f.desc, cx + f.V / 2, y0 + 1))),
+                 f.SBd, f.SBd)
 
 
 def r_delta(f):
@@ -312,18 +370,24 @@ def r_final_sigma(f):
     c = modify._level_terminals(f, 'c')
     b = bounds(c); cx = (b[0] + b[2]) / 2
     cy = (b[1] + b[3]) / 2
-    v, h = f.Vr, f.H
-    keep = union(rect(-BIG, cy, BIG, BIG), rect(-BIG, -BIG, cx, BIG))
-    bowl = intersect(c, keep)
-    bot = f.vspan('c', cx)[0]                     # the bottom stroke at the middle
-    yb = bot[0] + bot[1] / 2
-    hb = bot[1]
+    v = f.Vr
+    # the bowl ends where its two edges run level, the outer at its lowest point, the inner
+    # at the lowest point of the counter, which in the italics are not above each other
+    low = _extremes(c)['bottom']
+    inside = subtract(rect(b[0] + v, low[1] + 1, cx + v, cy), c)        # the counter's lower part
+    sill = _extremes(max(_split(inside), key=lambda q: bounds(q)[2] - bounds(q)[0]))['bottom']
+    yb, hb = (low[1] + sill[1]) / 2, sill[1] - low[1]
+    past = lambda dx: polygon((low[0], -BIG), low, ((low[0] + sill[0]) / 2 - dx, yb), sill,
+                              (sill[0], cy), (BIG, cy), (BIG, -BIG))
+    bowl = subtract(c, past(0))
     R = b[2] - 0.06 * (b[2] - b[0]) - v / 2       # the tail's centre line
     w = b[2] - b[0]
-    tail = (Skeleton(cx - 1, yb).line(R - 0.26 * w, yb)
-            .curve(R - 0.06 * w, yb, R, yb - 0.08 * f.xh, R, yb - 0.24 * f.xh)
+    turn = max(R - 0.26 * w, low[0], sill[0])     # not before the bowl has ended
+    R = max(R, min(turn + v / 2 + 0.1 * w, b[2] - v / 2))    # and with room for the inner turn
+    tail = (Skeleton(min(low[0], sill[0]) - 40, yb).line(turn, yb)
+            .curve(turn + 0.77 * (R - turn), yb, R, yb - 0.08 * f.xh, R, yb - 0.24 * f.xh)
             .line(R, f.desc * 0.72))
-    out = union(bowl, stroke(tail, v, hb))
+    out = union(bowl, intersect(stroke(tail, v, hb), past(20)))   # overlapping only inside the stroke
     return f.fit(out, f.SBr, f.SBr * 0.8)
 
 
@@ -336,9 +400,16 @@ def r_theta(f):
 
 
 def r_eta(f):
-    stem = f.hspan('n', f.xh * 0.45)[-1]
-    leg = rect(stem[0], f.desc, stem[0] + stem[1], f.H)
-    return union(f.path('n'), leg), f.adv('n')
+    # n's right stem carried on down along its own two edges, which rounding leaves a
+    # hair off upright in the un-slanted italic
+    (xa, wa), (xb, wb) = f.hspan('n', 2)[-1], f.hspan('n', f.xh * 0.4)[-1]
+    ya, yb = 2, f.xh * 0.4
+    left = lambda y: xa + (xb - xa) * (y - ya) / (yb - ya)
+    right = lambda y: xa + wa + (xb + wb - xa - wa) * (y - ya) / (yb - ya)
+    top = f.H
+    n = subtract(f.path('n'), rect((f.bounds('n')[0] + f.bounds('n')[2]) / 2, -BIG, BIG, top))
+    leg = polygon((left(f.desc), f.desc), (right(f.desc), f.desc), (right(top), top), (left(top), top))
+    return union(n, leg), f.adv('n')
 
 
 def r_tau(f):
@@ -352,15 +423,21 @@ def r_tau(f):
     reach = 1.1 * max(bar[0] + bar[1] - sc, sc - bar[0])           # a little wider than t's, symmetric
     foot = round(sc + stem[1] / 2 + 0.5 * (reach - stem[1] / 2))  # foot cut off square here
     t = intersect(t, rect(-BIG, -BIG, foot, BIG))
-    out = union(t, rect(sc - reach, f.xh - f.H, sc + reach, f.xh))
+    under = f.vspan('t', bar[0] + 0.1 * bar[1])                     # t's bar, near its left end
+    under = min((y for y, _ in under), key=lambda y: abs(y - (f.xh - f.H)))
+    out = union(t, rect(sc - reach, under, sc + reach, f.xh))      # flush with the underside of t's own bar
     return f.fit(out, f.lsb('t'), f.rsb('t'))                      # spaced like t
 
 
 def _cup(f):
-    o = f.bounds('o'); cy = (o[1] + o[3]) / 2
-    bottom = intersect(f.path('o'), rect(-BIG, -BIG, BIG, cy))
-    sides = union(rect(o[0], cy - 1, o[0] + f.Vr, f.xh), rect(o[2] - f.Vr, cy - 1, o[2], f.xh))
-    return union(bottom, sides)
+    """The bottom of o with straight sides: each of the four edges goes straight up
+    from the point where o's own edge runs upright."""
+    def tall(p):
+        e = _extremes(p)
+        (x0, y0), (x1, y1) = e['left'], e['right']
+        return union(p, polygon((x0, y0), (x1, y1), (x1, BIG), (x0, BIG)))
+    o = f.path('o')
+    return intersect(subtract(tall(_filled(o)), tall(_counter(o))), rect(-BIG, -BIG, BIG, f.xh))
 
 
 def r_upsilon(f):
@@ -431,8 +508,13 @@ def r_omega(f):
 
 def r_Gamma(f):
     e = f.bounds('E')
-    stem_r = f.hspan('E', f.cap * 0.25)[0]
-    keep = union(rect(-BIG, -BIG, stem_r[0] + stem_r[1], BIG), rect(-BIG, f.cap - f.CH - 1, BIG, BIG))
+    # the stem's right edge as it runs above E's lower bar and above its middle bar
+    ya, yb = f.cap * 0.25, f.cap * 0.75
+    xa, xb = (sum(f.hspan('E', y)[0]) for y in (ya, yb))
+    edge = lambda y: xa + (xb - xa) * (y - ya) / (yb - ya)
+    under = f.vspan('E', (e[0] + e[2]) / 2)[-1][0]                # the underside of the top bar
+    keep = union(polygon((-BIG, 0), (edge(0), 0), (edge(f.cap), f.cap), (-BIG, f.cap)),
+                 rect(-BIG, under, BIG, BIG))
     return intersect(f.path('E'), keep), f.adv('E') - round(0.04 * (e[2] - e[0]))
 
 
@@ -640,23 +722,34 @@ def _double_arrow(f, ch):
     e = f.bounds('=')
     off = (f.vspan('=', (e[0] + e[2]) / 2)[1][0] - e[1]) / 2   # = bars, centre to centre / 2
     band = rect(-BIG, cy - t / 2 - 0.5, BIG, cy + t / 2 + 0.5)
-    y1, y2 = cy + t / 2 + 40, cy + t / 2 + 240
-    arms = list(zip(f.hspan(ch, y1), f.hspan(ch, y2), f.hspan(ch, cy + off)))
-    both = len(arms) == 2
-    heads, ends = p, {}
-    for (xa, wa), (xb, wb), (xc, wc) in arms:
-        right = xa + wa / 2 > mid
-        e1, e2 = (xa, xb) if right else (xa + wa, xb + wb)     # inner edge of the arm
-        edge = lambda y: e1 + (e2 - e1) / (y2 - y1) * (y - y1)
-        far = 4 * BIG
-        wedge = polygon((edge(cy), cy), (edge(cy + far), cy + far), (edge(cy + far), cy - far))
-        if both:
+    # The inner edge and the middle of each arm, the upper and the lower measured on their
+    # own: un-slanted, the italic's arrowheads are not symmetrical.
+    near, away = t / 2 + 40, t / 2 + 240
+    inner, middle = {}, {}
+    for s in (1, -1):
+        for (xa, wa), (xb, wb), (xc, wc) in zip(f.hspan(ch, cy + s * near), f.hspan(ch, cy + s * away),
+                                                f.hspan(ch, cy + s * off)):
+            right = xa + wa / 2 > mid
+            e1, e2 = (xa, xb) if right else (xa + wa, xb + wb)
+            run = (e2 - e1) / (away - near)                       # per unit outwards
+            e1 += (0.5 if right else -0.5) * abs(run)             # hspan's slice is a unit high
+            inner[right, s] = (e1, run)
+            middle[right, s] = xc + wc / 2                        # the shafts end mid-arm
+    sides = {right for right, _ in inner}
+    far = 4 * BIG
+    heads = p
+    for right in sides:
+        edge = lambda s, d: (inner[right, s][0] + inner[right, s][1] * (d - near), cy + s * d)
+        # the tip of the wedge: where the inner edges of the two arms cross
+        (x1, k1), (x2, k2) = inner[right, 1], inner[right, -1]
+        a1, a2 = x1 - k1 * near, x2 - k2 * near                  # at the shaft's centre
+        d = (a2 - a1) / (k1 + k2)                                # above it, on both edges
+        wedge = polygon((a1 + k1 * d, cy + d), edge(1, far), edge(-1, far))
+        if len(sides) == 2:
             wedge = intersect(wedge, rect(mid, -BIG, BIG, BIG) if right else rect(-BIG, -BIG, mid, BIG))
-        heads = subtract(heads, intersect(band, wedge))        # the single shaft goes
-        ends[right] = xc + wc / 2                              # shafts end mid-arm
-    xl, xr = ends.get(False, b[0]), ends.get(True, b[2])
-    shafts = union(rect(xl, cy + off - t / 2, xr, cy + off + t / 2),
-                   rect(xl, cy - off - t / 2, xr, cy - off + t / 2))
+        heads = subtract(heads, intersect(band, wedge))          # the single shaft goes
+    shafts = union(*(rect(middle.get((False, s), b[0]), cy + s * off - t / 2,
+                          middle.get((True, s), b[2]), cy + s * off + t / 2) for s in (1, -1)))
     return union(heads, shafts), f.adv(ch)
 
 
@@ -761,6 +854,52 @@ def r_diameter(f):
     return out, round(2 * R + f.lsb('zero') + f.rsb('zero'))
 
 
+def _merge_lines(p, tol=0.6):
+    """`p` without the points that boolean operations leave along straight edges: a run
+    of lines that stays within `tol` units of one straight line becomes that line."""
+    import pathops
+    out = pathops.Path()
+    for c in p.contours:
+        segs, cur = [], None
+        for verb, args in c:
+            if not args:
+                continue
+            if cur is not None:
+                segs.append((cur, *args))
+            cur = args[-1]
+        if cur != segs[0][0]:
+            segs.append((cur, segs[0][0]))
+        segs = [q for q in segs if len(q) > 2 or math.dist(*q) > 0.1]
+        segs = [(segs[i - 1][-1], *q[1:]) for i, q in enumerate(segs)]    # close the gaps
+
+        def straight(run):
+            a, b = run[0][0], run[-1][1]
+            L = math.dist(a, b)
+            return L > 0 and all(
+                abs((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / L <= tol
+                and -1e-6 <= (b[0] - a[0]) * (q[0] - a[0]) + (b[1] - a[1]) * (q[1] - a[1]) <= L * L + 1e-6
+                for q in (r[1] for r in run[:-1]))
+        # start at a real corner or a curve, so no run is cut in two
+        for i in range(len(segs)):
+            if len(segs[i - 1]) > 2 or len(segs[i]) > 2 or not straight([segs[i - 1], segs[i]]):
+                segs = segs[i:] + segs[:i]
+                break
+        merged, i = [], 0
+        while i < len(segs):
+            j = i + 1
+            if len(segs[i]) == 2:
+                while j < len(segs) and len(segs[j]) == 2 and straight(segs[i:j + 1]):
+                    j += 1
+            merged.append((segs[i][0], segs[j - 1][1]) if j > i + 1 else segs[i])
+            i = j
+        out.moveTo(*merged[0][0])
+        for q in merged:
+            (out.lineTo if len(q) == 2 else out.quadTo if len(q) == 3 else out.cubicTo)(
+                *(v for pt in q[1:] for v in pt))
+        out.close()
+    return out
+
+
 # name -> (unicode, recipe or alias base)
 GLYPHS = {
     # Greek capitals that are Latin letters
@@ -822,7 +961,7 @@ def draw(font_path, ufo_path, only=None):
             g.getPen().addComponent(base, (1, 0, 0, 1, 0, 0))
             continue
         outline, width = recipe(f)
-        outline = slant(outline, f.italic)
+        outline = slant(_merge_lines(outline), f.italic)
         g.width = width
         outline.draw(g.getPen())
     ufo.save(ufo_path, overwrite=True)

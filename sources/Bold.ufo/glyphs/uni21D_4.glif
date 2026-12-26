@@ -20,12 +20,12 @@
       <point x="675.0" y="1391.0" type="line"/>
     </contour>
     <contour>
-      <point x="1756.5" y="740.0" type="line"/>
-      <point x="1663.5" y="647.0" type="line"/>
-      <point x="452.6003112792969" y="647.0" type="line"/>
-      <point x="359.863037109375" y="740.0" type="line"/>
-      <point x="452.6003112792969" y="833.0" type="line"/>
-      <point x="1663.5" y="833.0" type="line"/>
+      <point x="1757.1824951171875" y="739.8175659179688" type="line"/>
+      <point x="1664.1019287109375" y="647.0" type="line"/>
+      <point x="452.0" y="647.0" type="line"/>
+      <point x="359.1824951171875" y="739.8175048828125" type="line"/>
+      <point x="452.1017150878906" y="833.0" type="line"/>
+      <point x="1664.0" y="833.0" type="line"/>
     </contour>
   </outline>
 </glyph>
