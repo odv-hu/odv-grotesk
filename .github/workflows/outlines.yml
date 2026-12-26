@@ -17,6 +17,8 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
+    outputs:
+      built: ${{ steps.build.outcome }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -35,6 +37,7 @@ jobs:
           pip install -r requirements.txt -r requirements-check.txt
           python -m unittest discover -s tests -v
       - name: Build base and proposed fonts
+        id: build
         run: |
           python base/scripts/build.py --no-draw &
           base_pid=$!
@@ -56,15 +59,15 @@ jobs:
         run: python scripts/check_outlines.py base/fonts/ttf fonts/ttf | tee outlines.txt
         shell: bash
       - name: Draw every redrawn glyph before and after
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         run: python scripts/glyph_images.py base/fonts/ttf fonts/ttf glyph-images
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         with:
           name: glyph-images
           path: glyph-images
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         with:
           name: glyph-summary
           path: glyph-images/summary.md
@@ -94,7 +97,7 @@ jobs:
   # can write. Pull requests from forks get none, so they are left out.
   comment:
     needs: compare
-    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    if: always() && needs.compare.outputs.built == 'success' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write

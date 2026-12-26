@@ -13,6 +13,7 @@ writes fonts/ttf/*.ttf (desktop, LuaLaTeX) and fonts/webfonts/*.woff2 (web).
 """
 import argparse
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -60,7 +61,17 @@ def upstream(style):
     if not path.exists():
         path.parent.mkdir(exist_ok=True)
         print(f'downloading {path.name}')
-        urllib.request.urlretrieve(UPSTREAM_URL.format(style=style), path)
+        part = path.with_suffix('.part')
+        for wait in (5, 15, 45, None):               # GitHub sometimes answers 503 for a moment
+            try:
+                urllib.request.urlretrieve(UPSTREAM_URL.format(style=style), part)
+                break
+            except OSError as e:
+                if wait is None:
+                    raise
+                print(f'  {e}; trying again in {wait} s')
+                time.sleep(wait)
+        part.replace(path)                           # never a half-written font under its real name
     return path
 
 
