@@ -12,6 +12,25 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.4.1 (2026-12-26)
+- Italics: no more steps of 1-3 units where a stem takes over from a curve in
+  the drawn υ ψ ρ η τ γ Γ. The stems now start where the curve's own edge
+  runs along the slant, each edge on its own.
+- ⇒ ⇔ in the italics: the lower shaft ends in the arrowhead like the upper one.
+  It ended short of the head or ran through it, and in Bold Italic it left a
+  sliver of white.
+- ς: the bowl runs into the tail without a corner (it turned by 7-11 degrees
+  in the italics, 2-3 in the uprights). In Bold Italic the tail stands a little
+  further right, which makes room for its inner turn.
+- All styles: eased corners, tapered terminals and thinned curves are written
+  with fewer pieces. They were chains of up to twenty quadratics, some 3-6
+  units long, which rounding to whole units bent by up to 14 degrees. Each is
+  fitted again as the most even curve within 1.4 units of the old one.
+- Leftover stubs of 1-3 units are gone (δ ฿ ¢ @ æ).
+- No advance width changes.
+- The outline check now looks at every glyph for steps, slivers, kinks and
+  short bends, and fails on any it finds.
+
 0.4.0 (2026-12-23)
 - Restore stronger stems in Medium, Bold and their italics. Give the
   upright n, h, m and u fuller joins at the stems.
