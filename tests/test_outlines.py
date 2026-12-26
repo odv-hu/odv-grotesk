@@ -22,6 +22,14 @@ class OutlineTest(unittest.TestCase):
     def test_sliver(self):
         self.assertEqual(self.kinds((0, True), (12, True), (12+2j, True), (2j, True)), ['sliver'])
 
+    def test_contour_without_on_curve_points(self):
+        self.assertIn('no on-curve point', self.kinds((0, False), (200, False), (200+200j, False), (200j, False)))
+
+    def test_anchor_keeps_the_shape(self):
+        from scripts.polish import _anchored
+        self.assertEqual(_anchored([(0, 0), (201, 0), (200, 200), (0, 200)]),
+                         [(100, 200, True), (0, 200, False), (0, 0, False), (201, 0, False), (200, 200, False)])
+
     def test_bend_on_a_short_piece(self):
         self.assertIn('bend', self.kinds((0, True), (400, True), (400+300j, True), (401+304j, False),
                                          (380+400j, True), (400j, True)))
