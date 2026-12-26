@@ -12,6 +12,19 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.5.0 (2026-12-26)
+- New family: odv Grotesk Technical, for drawings and schedules, in the same six
+  styles. From now on odv Grotesk, odv Grotesk Technical and odv Math are
+  released together under one version.
+- Its letters, widths and kerning are odv Grotesk's. It has a name of its own,
+  so both can be installed side by side, and one line height, 2528 units, in
+  every program. (odv Grotesk gives some older Windows programs 3070.)
+- It adds subscripts ₀-₉, the hyphens U+2010 and U+2011 (no line break), spaces
+  of fixed width (thin, narrow no-break, hair, figure, punctuation, en, em)
+  and □ for square sections, beside ⌀.
+- A trial version: until Technical 1.0 its widths and line height can change.
+- odv Grotesk and odv Math are as in 0.4.2, apart from the version number.
+
 0.4.2 (2026-12-26)
 - Joins have a least thickness. Where an arch or a bowl runs into its stem, the
   stroke is at least 0.64 (Regular), 0.59 (Medium) and 0.48 (Bold) of the
@@ -374,7 +387,7 @@ ChangeLog
   unchanged.
 - i and j (issue #5): 0.3.1 made i's stem 6% heavier than n's but left j,
   l and the f of fi alone, so ij, illi and the fi ligature mixed two stem
-  weights (Bold: 270 against 252). The i is now heavier by Akkurat's ratio
+  weights (Bold: 270 against 252). The i is now heavier by a smaller ratio
   instead (87:85, about 2.4%), measured in the finished font, after the
   contrast thinning, and j's stem matches it: 172 against l's 168 in Regular,
   258 against 252 in Bold. ĵ, ij, ι and the fi ligatures follow.
