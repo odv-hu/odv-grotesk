@@ -16,7 +16,9 @@ from specimen import ROOT, Face
 
 OUT = ROOT / 'preview'
 W = 1600
-PAPER, INK, STONE, RED = '#f3f1ec', '#161616', '#dcd8cf', '#e2451f'
+# odv's colours, as on odv.hu and in odv.sty: ink on white, warm greys and pale tints, no accent
+WHITE, INK, MUTED, TILE = '#ffffff', '#161514', '#6b655e', '#e7e5e1'
+BLUE, GREEN, YELLOW, PEACH, ROSE = '#d7e1ec', '#dde6d3', '#f3e8c7', '#f2ddcb', '#f4dcd6'
 COMB = 26000          # units a comb tooth is long for a curvature of 1
 TEETH = 11            # units between two teeth
 
@@ -145,14 +147,14 @@ class Picture:
 
 
 def cover(faces):
-    p = Picture(faces, 800, PAPER, 'odv Grotesk')
+    p = Picture(faces, 800, WHITE, 'odv Grotesk')
     size = 100 * 1440 / faces['Bold'].text('odv Grotesk', 0, 0, 100, 'x')[1]
     p.text('odv Grotesk', 72, 640, size, INK, 'Bold')
     x = 80
     for style, name in (('Regular', 'Regular'), ('Italic', 'Italic'), ('Medium', 'Medium'), ('MediumItalic', 'Medium Italic'),
                         ('Bold', 'Bold'), ('BoldItalic', 'Bold Italic')):
         x += p.text(name, x, 110, 34, INK, style) + 36
-    p.text('Árvíztűrő tükörfúrógép  λ = 0,035 W/(m·K)  θερμομόνωση  ⌀12  CO₂', 80, 740, 34, RED)
+    p.text('Árvíztűrő tükörfúrógép  λ = 0,035 W/(m·K)  θερμομόνωση  ⌀12  CO₂', 80, 740, 34, MUTED)
     p.save('cover')
 
 
@@ -169,25 +171,25 @@ def row(p, faces, style, chars, x, y, k, gap=0):
 
 
 def outlines(faces):
-    p = Picture(faces, 900, PAPER, 'The outlines of a, g and S with their points and handles')
+    p = Picture(faces, 900, WHITE, 'The outlines of a, g and S with their points and handles')
     k = 0.42
     _, end = row(p, faces, 'Regular', 'agS', 0, 0, k, 90)
     letters, _ = row(p, faces, 'Regular', 'agS', (W - end) / 2, 678, k, 90)
     for place, c in letters:
-        p.add(f'<path d="{place.path(c)}" fill="{STONE}" stroke="{INK}" stroke-width="1.6"/>')
-        p.add(place.points(c, INK, PAPER, 1.25))
+        p.add(f'<path d="{place.path(c)}" fill="{TILE}" stroke="{INK}" stroke-width="1.6"/>')
+        p.add(place.points(c, INK, WHITE, 1.25))
     p.save('outlines')
 
 
 def curvature(faces):
-    p = Picture(faces, 900, INK, 'The curvature of e, 3 and S, drawn as teeth on the outline: it changes without steps')
+    p = Picture(faces, 900, BLUE, 'The curvature of e, 3 and S, drawn as teeth on the outline: it changes without steps')
     k = 0.355
     _, end = row(p, faces, 'Bold', 'e3S', 0, 0, k, 140)
     letters, _ = row(p, faces, 'Bold', 'e3S', (W - end) / 2, 712, k, 140)
     for place, c in letters:
-        p.add(f'<path d="{place.path(c)}" fill="{PAPER}"/>')
+        p.add(f'<path d="{place.path(c)}" fill="{WHITE}"/>')
     for place, c in letters:
-        p.add(place.comb(c, RED, 30000, 1.3))
+        p.add(place.comb(c, INK, 30000, 1.3))
     p.save('curvature')
 
 
@@ -199,22 +201,22 @@ DETAILS = [('a', 'Regular', (250, 560), (.60, .52), 'Eased corners', 0),
 
 
 def details(faces):
-    p = Picture(faces, 1000, PAPER, 'Four details of the letters, enlarged')
+    p = Picture(faces, 1000, WHITE, 'Four details of the letters, enlarged')
     w, h, k = W // 2, 500, 0.85
     for i, (ch, style, (cx, cy), (px, py), note, side) in enumerate(DETAILS):
         x, y = i % 2 * w, i // 2 * h
-        ground, ink, dot = ((PAPER, INK, RED), (RED, PAPER, INK), (INK, PAPER, RED), (STONE, INK, RED))[i]
+        ground = (GREEN, ROSE, YELLOW, BLUE)[i]
         p.block(x, y, w, h, ground)
         c = outline(style, ch, faces)
         place = Place(x + w * px - cx * k, y + h * py + cy * k, k)
         p.add(f'<clipPath id="c{i}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath><g clip-path="url(#c{i})">'
-              f'<path d="{place.path(c)}" fill="{ink}"/>' + place.points(c, dot, ground, 1.5) + '</g>')
-        p.text(note, *((x + w - 40, y + h - 40) if side else (x + 40, y + 64)), 30, ink, 'Regular', side)
+              f'<path d="{place.path(c)}" fill="{WHITE}" stroke="{INK}" stroke-width="2.5"/>' + place.points(c, INK, WHITE, 1.5) + '</g>')
+        p.text(note, *((x + w - 40, y + h - 40) if side else (x + 40, y + 64)), 30, INK, 'Regular', side)
     p.save('details')
 
 
 def weights(faces):
-    p = Picture(faces, 900, PAPER, 'R, e and 5 in Regular and Bold: the same points, joined by lines')
+    p = Picture(faces, 900, WHITE, 'R, e and 5 in Regular and Bold: the same points, joined by lines')
     k = 0.40
     _, end = row(p, faces, 'Bold', 'Re5', 0, 0, k, 90)
     x = (W - end) / 2
@@ -224,35 +226,35 @@ def weights(faces):
         half = mid(heavy) - min(q.real for a in heavy for s in a for q in s)
         at = Place(x + (half - mid(heavy)) * k, 738, k)
         in_ = Place(x + (half - mid(light)) * k, 738, k)
-        p.add(f'<path d="{at.path(heavy)}" fill="{STONE}"/><path d="{in_.path(light)}" fill="{INK}"/>')
+        p.add(f'<path d="{at.path(heavy)}" fill="{PEACH}"/><path d="{in_.path(light)}" fill="{INK}"/>')
         rods = ''.join(f'M{at(s[0])}L{in_(t[0])}' for a, b in zip(heavy, light) for s, t in zip(a, b))
-        p.add(f'<path d="{rods}" stroke="{RED}" stroke-width="2.2" fill="none"/>')
+        p.add(f'<path d="{rods}" stroke="{INK}" stroke-width="2.2" fill="none"/>')
         for place, c in ((at, heavy), (in_, light)):
-            p.add(f'<g fill="{RED}">' + ''.join('<circle cx="{}" cy="{}" r="5.5"/>'.format(*place(s[0]).split())
+            p.add(f'<g fill="{WHITE}" stroke="{INK}" stroke-width="2.2">' + ''.join('<circle cx="{}" cy="{}" r="5.5"/>'.format(*place(s[0]).split())
                                               for a in c for s in a) + '</g>')
         x += 2 * half * k + 90
     p.save('weights')
 
 
 def use(faces):
-    p = Picture(faces, 900, PAPER, 'odv Grotesk in technical text: sizes, units, formulas and a schedule')
-    p.block(0, 0, 640, 900, RED)
+    p = Picture(faces, 900, WHITE, 'odv Grotesk in technical text: sizes, units, formulas and a schedule')
+    p.block(0, 0, 640, 900, YELLOW)
     for i, (s, style) in enumerate((('±0,00', 'Bold'), ('⌀12/150', 'Regular'), ('38×140', 'Italic'), ('CO₂ m⁻¹', 'Medium'),
                                     ('ΔT ≤ 3 K', 'Regular'), ('Ψ λ ϑ', 'Bold'))):
-        p.text(s, 60, 165 + i * 132, 118, PAPER, style)
+        p.text(s, 60, 165 + i * 132, 118, INK, style)
     x = 720
     p.text('Rétegrend, külső fal', x, 110, 46, INK, 'Bold')
     rows = [('Nemesvakolat', '1,5 cm', '0,800', '✓'), ('Kőzetgyapot', '16 cm', '0,035', '✓'),
             ('Vázkerámia', '30 cm', '0,170', '✓'), ('Belső vakolat', '1,5 cm', '0,800', '☐')]
     y = 190
     for s, at, align in (('vastagság', 1190, 1), ('λ, W/(m·K)', 1390, 1)):
-        p.text(s, at, y, 24, INK, 'Italic', align)
+        p.text(s, at, y, 24, MUTED, 'Italic', align)
     for name, d, l, done in rows:
         y += 66
         p.text(name, x, y, 36, INK)
         p.text(d, 1190, y, 36, INK, 'Regular', 1)
         p.text(l, 1390, y, 36, INK, 'Regular', 1)
-        p.text(done, 1520, y, 36, RED if done == '✓' else INK, 'Medium', 1)
+        p.text(done, 1520, y, 36, INK, 'Medium', 1)
     p.text('U = 0,15 W/(m²·K)', x, y + 105, 62, INK, 'Bold')
     for i, line in enumerate(('A hőszigetelést hézagmentesen, két', 'rétegben, eltolt illesztésekkel kell', 'rögzíteni, ⌀8 mm-es dűbelekkel,',
                               'legalább 6 db/m² sűrűséggel.')):
