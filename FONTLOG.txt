@@ -12,6 +12,12 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.6.2 (unreleased)
+- Fewer points: where a curve ended just short of a corner and a short straight
+  line filled the gap, the curve now runs into the corner. This is at both inner
+  corners of a, and in the italics at stroke ends of s g ģ J § $ ₺ and the breve.
+  The outlines move by up to 4 units, in a and s by less than 3.
+
 0.6.1 (2026-12-27)
 - New characters, in both families: the raised signs ⁺ ⁻ (m⁻¹, 10⁻³), ⅓ ⅔ ⅛ ⅜ ⅝ ⅞,
   ϑ, ≅, ‖, and ✓ ☐ ☑ ■ ● ▲ ▼ for schedules and legends.
