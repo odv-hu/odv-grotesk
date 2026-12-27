@@ -2,7 +2,8 @@
 Greek accents (scripts/accents.py), the Greek letters kerned like their Latin
 models, rounds no longer kerned apart and en dashes spaced from figures
 (scripts/kern.py), sidebearings taken over from Schibsted's kerning
-(scripts/space.py), and equal-width figures by default (scripts/figures.py). Then
+(scripts/space.py), and equal-width figures by default (scripts/figures.py). The
+outlines are then drawn again from drawings/*.ufo (scripts/drawings.py). Then
 odv Grotesk Technical from the finished Regular, Bold and their italics
 (scripts/technical.py).
 
@@ -27,6 +28,7 @@ from fontTools.ttLib import TTFont
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import accents  # noqa: E402
 import draw  # noqa: E402
+import drawings  # noqa: E402
 import figures  # noqa: E402
 import greek_finish  # noqa: E402
 import hint  # noqa: E402
@@ -38,7 +40,7 @@ import space  # noqa: E402
 import technical  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '0.5.1'
+VERSION = '0.6.0'
 FAMILY = 'odv Grotesk'
 PS_FAMILY = 'odvGrotesk'
 UPSTREAM_COMMIT = 'd485f61f105e1b3935f4d21dfb4d371359798603'  # Schibsted Grotesk 1.100
@@ -186,6 +188,7 @@ def build(style, redraw, hinted=False):
     joins = join_floor.raise_joins(tt)
     greek_finish.protect_accents(tt)
     polish.anchor(tt)
+    drawn = drawings.apply(tt, style)
     rename(tt)
     if style in technical.STYLES:
         write(technical.technical(tt), technical.PS_FAMILY, style, hinted)
@@ -194,7 +197,7 @@ def build(style, redraw, hinted=False):
           f'{len(eased)} corners eased, {len(faired)} outlines smoothed; moved {spaced}, dashes opened {dashed}; '
           f'figures {figured}; {len(cleaned)} outlines cleaned, '
           f'{sum(polished.values())} curves in {len(polished)} glyphs fitted again, '
-          f'{sum("moved" in j for js in joins.values() for j in js)} joins thickened'
+          f'{sum("moved" in j for js in joins.values() for j in js)} joins thickened; {drawn} outlines from drawings/'
           + ('; hinted with ttfautohint' if hinted else ''))
 
 

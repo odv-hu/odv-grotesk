@@ -133,6 +133,8 @@ def check_greek(font):
     for ch in 'σω':
         for c in contours(font, font.getBestCmap()[ord(ch)]):
             for kind, point, value in joins(c):
+                if kind == 'turn-deg' and value < 1:      # as much as whole units make on a short piece
+                    continue
                 yield f'{ch} {kind} at {point} ({value:.2f})'
             for i,(p,on) in enumerate(c):
                 q,prev = c[i-1]

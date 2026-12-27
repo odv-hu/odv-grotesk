@@ -66,9 +66,23 @@ To release a version: set `VERSION` in `scripts/build.py`, add its entry to `FON
 It never replaces an existing release.
 Alternatively, after merging the version bump, run Release on main with the new tag and the create_tag option checked. The workflow verifies the desktop and web fonts before tagging, then downloads and compares every published asset.
 
-Pull requests touching the font sources or build scripts run Outline checks. The outlines.txt artifact lists changes in final TrueType contours and advance widths. New spurs and duplicate points fail the check, and so does any step, sliver, kink or short bend in any glyph, new or old (§, the italic g and the ogonek keep the kinks Schibsted drew), and any join thinner than its least share of the stem. Near-smooth turns (0.5–15 degrees) and curvature ratios above 1.8 are advisory. The glyph-images artifact holds every redrawn glyph before and after ([`scripts/glyph_images.py`](scripts/glyph_images.py)), and a comment on the pull request sums up what changed, how far, and whether any advance width did. Branches named release-X.Y.Z also build odv Math and verify all fourteen font files.
+Pull requests touching the font sources or build scripts run Outline checks. The outlines.txt artifact lists changes in final TrueType contours and advance widths. New spurs and duplicate points fail the check, and so does any step, sliver, kink or short bend in any glyph, new or old (§, the italic g and the ogonek keep the kinks Schibsted drew), and any join thinner than its least share of the stem. In σ and ω a turn of a degree or more fails too. Near-smooth turns (0.5–15 degrees) and curvature ratios above 1.8 are advisory. The glyph-images artifact holds every redrawn glyph before and after ([`scripts/glyph_images.py`](scripts/glyph_images.py)), and a comment on the pull request sums up what changed, how far, and whether any advance width did. Branches named release-X.Y.Z also build odv Math and verify every font file.
 
 ## How it is made
+
+### The drawings
+
+The outlines are in [`drawings/`](drawings): four UFO fonts, Regular, Bold, Italic and Bold Italic, that open in any font editor (Glyphs, FontLab, RoboFont, FontForge). They are cubic curves with as few points as the shape needs, at the extremes. To change a letter, move its points there and build. Three things to keep:
+
+- **The same points in Regular and Bold**, in the same order, and in Italic and Bold Italic. Medium has no drawings: [`scripts/drawings.py`](scripts/drawings.py) calculates it, a quarter of the way from Regular to Bold. A letter drawn too differently in the two gets a drawing of its own in `Medium.ufo` and `MediumItalic.ufo` (so far only the cedilla for capitals).
+- **The width.** Widths come from the scripts below, and the build stops if a drawing has another.
+- **No accented letters.** They are put together from these drawings when the fonts are built.
+
+`python3 scripts/drawings.py` checks that the drawings fit together.
+
+The drawings were made from the outlines of 0.5.1, which the recipes above and below produced. Those recipes still run first, because they also make the widths, the kerning and the features, but the outlines they draw are replaced at the end.
+
+### The recipes
 
 The new glyphs are drawn by [`scripts/draw.py`](scripts/draw.py) from recipes rather than by hand:
 κ is k cut at the x-height, ρ is the bowl of p with a stem, ∇ is Δ turned over, ⇒ is → with the shaft doubled, and letters with no Latin relative (ζ, λ, ψ, Ψ…) are stroked along a centre line.
@@ -82,7 +96,7 @@ The Greek letters are kerned like Latin letters with the same sides: [`scripts/k
 
 Accented Greek is built by [`scripts/accents.py`](scripts/accents.py): every Greek letter gets a top anchor (the Latin twin's, or centred over the top of the drawn glyph), so combining accents land on it, and the monotonic letters ά…ώ, Ά…Ώ are composites of the letter and the font's own acute and dieresis. On the capitals the tonos stands to the left. In ΐ ΰ the dots spread to let the acute stand between them.
 
-[`scripts/build.py`](scripts/build.py) downloads the pinned Schibsted Grotesk release, merges the glyphs from the UFOs, adds the Greek kerning, renames the family and writes:
+[`scripts/build.py`](scripts/build.py) downloads the pinned Schibsted Grotesk release, merges the glyphs from the UFOs, adds the Greek kerning, draws the outlines again from `drawings/`, renames the family and writes:
 
 - `fonts/ttf/odvGrotesk-*.ttf` for macOS and LuaLaTeX,
 - `fonts/webfonts/odvGrotesk-*.woff2` for the website,
