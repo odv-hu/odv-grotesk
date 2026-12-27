@@ -6,22 +6,22 @@
     <contour>
       <point x="89" y="1216" type="line"/>
       <point x="89" y="1076" type="line"/>
-      <point x="470" y="1076" type="line" smooth="yes"/>
-      <point x="680" y="1076"/>
-      <point x="844" y="896"/>
+      <point x="469" y="1076" type="line" smooth="yes"/>
+      <point x="681" y="1076"/>
+      <point x="844" y="895"/>
       <point x="844" y="680" type="curve" smooth="yes"/>
-      <point x="844" y="464"/>
-      <point x="680" y="284"/>
-      <point x="470" y="284" type="curve" smooth="yes"/>
+      <point x="844" y="465"/>
+      <point x="681" y="284"/>
+      <point x="469" y="284" type="curve" smooth="yes"/>
       <point x="89" y="284" type="line"/>
       <point x="89" y="144" type="line"/>
-      <point x="472" y="144" type="line" smooth="yes"/>
+      <point x="473" y="144" type="line" smooth="yes"/>
       <point x="767" y="144"/>
-      <point x="1012" y="380"/>
+      <point x="1012" y="379"/>
       <point x="1012" y="680" type="curve" smooth="yes"/>
-      <point x="1012" y="980"/>
+      <point x="1012" y="981"/>
       <point x="767" y="1216"/>
-      <point x="472" y="1216" type="curve" smooth="yes"/>
+      <point x="473" y="1216" type="curve" smooth="yes"/>
     </contour>
   </outline>
 </glyph>

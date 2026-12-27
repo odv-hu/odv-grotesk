@@ -49,6 +49,7 @@ SIDES = {
     'ζ': ('b', None), 'ξ': ('b', None),     # ξ: ζ's top and tail
     'η': ('n', 'n'),
     'θ': ('O', 'O'),            # an ascender-high O
+    'ϑ': ('u', 't'),            # starts like υ, ends in a level stroke like t's
     'ι': ('ı', 'ı'),
     'κ': ('n', 'k'),            # k below the x-height: a plain stem on the left
     'λ': ('b', 'A'),

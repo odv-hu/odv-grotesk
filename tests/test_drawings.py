@@ -32,6 +32,16 @@ class DrawingsTest(unittest.TestCase):
         self.assertEqual(mid.width, 225)
         self.assertEqual([(p.x, p.y) for p in mid.contours[0].points], [(0, 0), (125, 0), (125, 125), (0, 125)])
 
+    def test_a_jump_in_curvature_is_found(self):
+        def arch(left):                                  # two quarters that meet at the top
+            glyph = Glyph('arch', width=1100)
+            glyph.contours.append(Contour([
+                Point(0, 0, 'line'), Point(0, 280), Point(500 - left, 500), Point(500, 500, 'curve', smooth=True),
+                Point(780, 500), Point(1000, 280), Point(1000, 0, 'curve')]))
+            return glyph
+        self.assertEqual(list(drawings.steps(arch(280))), [])
+        self.assertEqual([at for at, _ in drawings.steps(arch(200))], [(500, 500)])
+
     def test_other_points_are_refused(self):
         with self.assertRaises(ValueError):
             drawings.between(square(100), square(200, extra=[(200, 100)]), .25)

@@ -135,6 +135,9 @@ def check_greek(font):
             for kind, point, value in joins(c):
                 if kind == 'turn-deg' and value < 1:      # as much as whole units make on a short piece
                     continue
+                if kind == 'curvature-ratio' and value < 2.3:
+                    continue        # as much as the simpler TrueType curves make of an even drawing;
+                                    # the drawings themselves are checked in drawings.steps
                 yield f'{ch} {kind} at {point} ({value:.2f})'
             for i,(p,on) in enumerate(c):
                 q,prev = c[i-1]

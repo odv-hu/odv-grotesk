@@ -9,11 +9,16 @@ points in the same order, so Medium has no drawings: it is calculated, a quarter
 way from Regular to Bold. A letter that is drawn too differently in the two has a drawing
 of its own in Medium.ufo and MediumItalic.ufo.
 
+Where two curves run into each other they have the same curvature, not only the same
+direction, so a curvature view of a letter shows no steps.
+
 Everything else still comes from the scripts that run before this one: widths, kerning,
 features, and the accented letters, which are put together from these drawings.
 
     python3 scripts/drawings.py     # check that the drawings fit together
 """
+import cmath
+import math
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -24,9 +29,12 @@ from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from ufoLib2.objects import Contour, Glyph, Point
 
+import modify
+
 FOLDER = Path(__file__).resolve().parent.parent / 'drawings'
 BETWEEN = {'Medium': ('Regular', 'Bold', .25), 'MediumItalic': ('Italic', 'BoldItalic', .25)}
 ERROR = .6           # units a TrueType curve may stray from the drawing
+STEP = .1            # largest jump in curvature where two curves meet, as a share of it
 
 
 @lru_cache
@@ -74,7 +82,9 @@ def outline(glyph):
         if op != 'lineTo' or args[-1] != last:      # a point doubled to match the other weight
             getattr(out, op)(*args)
         last = args[-1] if args else None
-    return pen.glyph()
+    glyph = pen.glyph(round=float)
+    modify.round_smooth(glyph)                      # whole units, placed so that smooth joins stay smooth
+    return glyph
 
 
 def names(style):
@@ -97,6 +107,37 @@ def apply(tt, style):
     return len(outlines)
 
 
+def _bend(a, b, c):
+    """Curvature at the end `a` of a cubic with the handle b and the next point c."""
+    u, v = b - a, c - b
+    return 2 / 3 * (u.conjugate() * v).imag / abs(u) ** 3
+
+
+def _flat(a, b, c, d):
+    """A curve that is as good as a straight line, because it is one in the other weight."""
+    return a == d or max(abs(((d - a).conjugate() * (q - a)).imag) for q in (b, c)) < 1.5 * abs(d - a)
+
+
+def steps(glyph):
+    """(point, share) for every join of two curves where the curvature jumps. Left out are
+    corners, flat curves, and places where the outline turns from one side to the other."""
+    for contour in glyph.contours:
+        pts, n = [complex(p.x, p.y) for p in contour.points], len(contour.points)
+        for i, p in enumerate(contour.points):
+            if p.type != 'curve' or contour.points[(i + 1) % n].type is not None:
+                continue
+            q = [pts[(i + k) % n] for k in range(-3, 4)]
+            u, v = q[3] - q[2], q[4] - q[3]
+            if not u or not v or abs(cmath.phase(v / u)) > math.radians(2.5) or _flat(*q[:4]) or _flat(*q[3:]):
+                continue
+            before, after = -_bend(q[3], q[2], q[1]), _bend(q[3], q[4], q[5])
+            if before * after < 0 and min(abs(before), abs(after)) > 3e-4:
+                continue
+            step = abs(before - after) / max((abs(before) + abs(after)) / 2, 1e-3)
+            if step > STEP:
+                yield (p.x, p.y), step
+
+
 def problems():
     for style, (a, b, _) in BETWEEN.items():
         a_, b_, own = drawings(a), drawings(b), drawings(style)
@@ -108,6 +149,10 @@ def problems():
         for name in own.keys():
             if name not in a_:
                 yield f'{name}: in {style}, but not in {a}'
+        for weight in (a, b):
+            for glyph in drawings(weight):
+                for at, step in steps(glyph):
+                    yield f'{glyph.name}: the curvature jumps by {step:.0%} at {at} in {weight}'
 
 
 if __name__ == '__main__':

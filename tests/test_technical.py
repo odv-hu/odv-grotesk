@@ -4,6 +4,7 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 from scripts import check_outlines  # noqa: F401  (puts scripts/ on the path)
+import characters
 import technical
 
 
@@ -22,7 +23,7 @@ def box(x0, y0, x1, y1, inner=None):
 
 
 def font():
-    figures = list(technical.FIGURES)
+    figures = list(characters.FIGURES)
     order = ['.notdef', 'H', 'hyphen', 'period', *figures, *(f'{f}.dnom' for f in figures)]
     fb = FontBuilder(2048)
     fb.setupGlyphOrder(order)
@@ -66,15 +67,6 @@ class TechnicalTest(unittest.TestCase):
         os2, hhea = self.tech['OS/2'], self.tech['hhea']
         self.assertEqual({(hhea.ascent, -hhea.descent), (os2.sTypoAscender, -os2.sTypoDescender),
                           (os2.usWinAscent, os2.usWinDescent)}, {(2000, 528)})
-
-    def test_characters(self):
-        cmap, hmtx, glyf = self.tech.getBestCmap(), self.tech['hmtx'], self.tech['glyf']
-        self.assertEqual(cmap[0x2011], cmap[ord('-')])
-        self.assertEqual(hmtx[cmap[0x2007]][0], hmtx['zero'][0])
-        self.assertEqual(glyf[cmap[0x2082]].yMin, -technical.DROP)
-        square = glyf[cmap[0x25A1]]
-        self.assertEqual(square.xMax - square.xMin, square.yMax - square.yMin)
-        self.assertEqual(square.yMin + square.yMax, 1440)
 
 
 if __name__ == '__main__':

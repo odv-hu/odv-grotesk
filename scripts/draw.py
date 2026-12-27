@@ -399,6 +399,24 @@ def r_theta(f):
     return f.fit(union(ring, bar), f.SBr, f.SBr)
 
 
+def r_theta_symbol(f):
+    """ϑ: one stroke. It starts like υ, turns through υ's round bottom, rises to the
+    ascender, loops back over to the left and runs out to the right across itself."""
+    o = f.bounds('o'); w = o[2] - o[0]
+    v, h = f.Vr, f.H
+    L, R = v / 2, w - v / 2
+    inner = R - max(0.64 * w - v, v + 0.24 * w)   # the left side of the loop, open in Bold too
+    top, low = f.asc + f.os - h / 2, h / 2 - f.os
+    across = 0.50 * f.asc                         # where it crosses its right side
+    ry, rt = 0.42 * f.xh - low, 0.24 * f.asc
+    turn = 0.11 * f.asc
+    s = (Skeleton(L, 0.56 * f.xh).line(L, low + ry)
+         .arc((L + R) / 2, low + ry, (R - L) / 2, ry, 180, 360).line(R, top - rt)
+         .arc((inner + R) / 2, top - rt, (R - inner) / 2, rt, 0, 180).line(inner, across + turn)
+         .arc((inner + R) / 2, across + turn, (R - inner) / 2, turn, 180, 270).line(R + v / 2 + 0.17 * w, across))
+    return f.fit(stroke(s, v, h), f.SBr, f.lsb('t'))
+
+
 def r_eta(f):
     # n's right stem carried on down along its own two edges, which rounding leaves a
     # hair off upright in the un-slanted italic
@@ -915,6 +933,7 @@ GLYPHS = {
     'uni03BF': (0x03BF, 'o'), 'uni03B9': (0x03B9, 'ı'), 'uni03BD': (0x03BD, r_nu),
     'uni03B3': (0x03B3, r_gamma), 'uni03B4': (0x03B4, r_delta), 'uni03B5': (0x03B5, r_epsilon),
     'uni03B6': (0x03B6, r_zeta), 'uni03B7': (0x03B7, r_eta), 'uni03B8': (0x03B8, r_theta),
+    'uni03D1': (0x03D1, r_theta_symbol),
     'uni03BA': (0x03BA, r_kappa), 'uni03BB': (0x03BB, r_lambda), 'uni03C1': (0x03C1, r_rho),
     'uni03C3': (0x03C3, r_sigma), 'uni03C4': (0x03C4, r_tau), 'uni03C5': (0x03C5, r_upsilon),
     'uni03C6': (0x03C6, r_phi), 'uni03C7': (0x03C7, r_chi), 'uni03C8': (0x03C8, r_psi),
