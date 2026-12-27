@@ -21,12 +21,15 @@ ChangeLog
   same curvature. Before, it jumped by more than a tenth in 1816 places of the
   four drawings; now in none, and the checks of the drawings keep it so. The
   outlines move by up to 5 units, in most letters by 1 or 2.
+- ν is new: v's left stroke, and a right side that is upright at the top and bends
+  in one even curve into the foot. Before, a round bottom made it look like υ.
 - ς in Italic and Bold Italic: the upper terminal is cut with a plain corner.
 - Small text on Windows: the fonts tell Windows to keep thin strokes whole (#20).
   They still have no hints.
 - Accented Greek letters and subscripts are put together in one step instead of
   two, which some programs cannot follow.
-- Widths, kerning and line height are unchanged in both families.
+- Widths and kerning are unchanged in both families, except for ν (and in Bold
+  Italic Έ Ή Ί Ό Ύ Ώ, 3 units narrower). Line height is unchanged.
 
 0.6.0 (2026-12-27)
 - The outlines come from drawings now: cubic curves with few points, at the

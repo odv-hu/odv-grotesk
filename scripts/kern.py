@@ -54,7 +54,7 @@ SIDES = {
     'κ': ('n', 'k'),            # k below the x-height: a plain stem on the left
     'λ': ('b', 'A'),
     'μ': ('u', 'u'),
-    'ν': ('u', 'v'),
+    'ν': ('v', 'u'),            # v's left stroke, a right side upright at the top
     'ο': ('o', 'o'),
     'π': ('t', 't'), 'τ': ('t', 't'),
     'ρ': ('o', 'p'),
