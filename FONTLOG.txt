@@ -12,6 +12,22 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.6.0 (2026-12-27)
+- The outlines come from drawings now: cubic curves with few points, at the
+  extremes, in drawings/*.ufo, which open in any font editor. Regular and Bold,
+  and Italic and Bold Italic, have the same points in the same order. Bold has
+  3947 points on its curves instead of 4819 (S 16 instead of 41, c 10 instead of
+  33), and its curves are smoother.
+- Medium and Medium Italic are calculated from them, a quarter of the way from
+  the lighter to the bolder drawing. Nearly every letter is within 7 units of
+  0.5.1. The bottom left of ζ is fuller, as in Regular and Bold, and the crotch
+  over the tail of a and α sits a little higher.
+- Inside corners between straight edges (A V W M K k x v, arrows, 4) meet in a
+  point in the heavier weights too, instead of a flat of 12 or 14 units.
+- δ in Bold and Bold Italic: the neck runs straight into the bowl, without a step.
+- Otherwise Regular, Italic, Bold and Bold Italic are within 5 units of 0.5.1.
+  Widths, kerning and line height are unchanged in both families.
+
 0.5.1 (2026-12-26)
 - odv Grotesk Technical has four styles: Regular, Bold and their italics. Medium
   and Medium Italic are gone from it. Windows keeps Medium in a family of its

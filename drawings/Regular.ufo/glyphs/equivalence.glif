@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="equivalence" format="2">
+  <advance width="1300"/>
+  <unicode hex="2261"/>
+  <outline>
+    <contour>
+      <point x="1160" y="1009" type="line"/>
+      <point x="1160" y="1165" type="line"/>
+      <point x="140" y="1165" type="line"/>
+      <point x="140" y="1009" type="line"/>
+    </contour>
+    <contour>
+      <point x="1160" y="602" type="line"/>
+      <point x="1160" y="758" type="line"/>
+      <point x="140" y="758" type="line"/>
+      <point x="140" y="602" type="line"/>
+    </contour>
+    <contour>
+      <point x="1160" y="195" type="line"/>
+      <point x="1160" y="351" type="line"/>
+      <point x="140" y="351" type="line"/>
+      <point x="140" y="195" type="line"/>
+    </contour>
+  </outline>
+</glyph>

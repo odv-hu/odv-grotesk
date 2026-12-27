@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="gravecomb.case" format="2">
+  <outline>
+    <contour>
+      <point x="1020" y="1660" type="line"/>
+      <point x="688" y="1978" type="line"/>
+      <point x="505" y="1757" type="line"/>
+      <point x="897" y="1520" type="line"/>
+    </contour>
+  </outline>
+</glyph>

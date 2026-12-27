@@ -5,6 +5,7 @@ on:
       - 'scripts/**'
       - '.github/workflows/release.yml'
       - 'sources/**'
+      - 'drawings/**'
       - 'preview/weights.html'
       - 'tests/**'
       - 'requirements*.txt'
