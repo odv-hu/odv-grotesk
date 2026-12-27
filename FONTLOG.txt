@@ -12,7 +12,7 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
-0.6.2 (unreleased)
+0.6.2 (2026-12-27)
 - Fewer points, 164 in the four drawings:
   - S s § (and g ģ in the italics) have one curve through the middle, without
     a short straight piece in it. S and s have points only at the extremes and at
