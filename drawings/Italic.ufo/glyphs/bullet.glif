@@ -6,15 +6,15 @@
     <contour>
       <point x="818" y="375"/>
       <point x="933" y="489"/>
-      <point x="933" y="637" type="curve" smooth="yes"/>
-      <point x="933" y="787"/>
-      <point x="818" y="902"/>
+      <point x="933" y="638" type="curve" smooth="yes"/>
+      <point x="933" y="785"/>
+      <point x="820" y="902"/>
       <point x="671" y="902" type="curve" smooth="yes"/>
-      <point x="522" y="902"/>
+      <point x="521" y="902"/>
       <point x="409" y="786"/>
-      <point x="409" y="637" type="curve" smooth="yes"/>
-      <point x="409" y="490"/>
-      <point x="522" y="375"/>
+      <point x="409" y="638" type="curve" smooth="yes"/>
+      <point x="409" y="488"/>
+      <point x="523" y="375"/>
       <point x="671" y="375" type="curve" smooth="yes"/>
     </contour>
   </outline>

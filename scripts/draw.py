@@ -10,10 +10,12 @@ font, so the same recipes serve every weight and the italic.
 Glyphs listed in sources/hand-edited.txt are left alone, so a glyph can be
 finished by hand in a font editor without being overwritten.
 """
+import cmath
 import math
 import sys
 from pathlib import Path
 
+import pathops
 import ufoLib2
 from fontTools.ttLib import TTFont
 
@@ -399,6 +401,24 @@ def r_theta(f):
     return f.fit(union(ring, bar), f.SBr, f.SBr)
 
 
+def r_theta_symbol(f):
+    """ϑ: one stroke. It starts like υ, turns through υ's round bottom, rises to the
+    ascender, loops back over to the left and runs out to the right across itself."""
+    o = f.bounds('o'); w = o[2] - o[0]
+    v, h = f.Vr, f.H
+    L, R = v / 2, w - v / 2
+    inner = R - max(0.64 * w - v, v + 0.24 * w)   # the left side of the loop, open in Bold too
+    top, low = f.asc + f.os - h / 2, h / 2 - f.os
+    across = 0.50 * f.asc                         # where it crosses its right side
+    ry, rt = 0.42 * f.xh - low, 0.24 * f.asc
+    turn = 0.11 * f.asc
+    s = (Skeleton(L, 0.56 * f.xh).line(L, low + ry)
+         .arc((L + R) / 2, low + ry, (R - L) / 2, ry, 180, 360).line(R, top - rt)
+         .arc((inner + R) / 2, top - rt, (R - inner) / 2, rt, 0, 180).line(inner, across + turn)
+         .arc((inner + R) / 2, across + turn, (R - inner) / 2, turn, 180, 270).line(R + v / 2 + 0.17 * w, across))
+    return f.fit(stroke(s, v, h), f.SBr, f.lsb('t'))
+
+
 def r_eta(f):
     # n's right stem carried on down along its own two edges, which rounding leaves a
     # hair off upright in the un-slanted italic
@@ -444,35 +464,47 @@ def r_upsilon(f):
     return _cup(f), f.adv('o')
 
 
-def r_nu(f):
-    """ν: v's right arm, steeper, and a left stem that drops straight and turns
-    through a round bottom, like υ's, into the foot of the arm, so ν = 0.3
-    can't be read as v = 0.3."""
-    v = f.bounds('v')
-    top = f.hspan('v', f.xh - 2)[-1]                  # right arm at the x-height
-    d = top[1]
-    slope = (top[0] + d / 2 - (v[0] + v[2]) / 2) / f.xh   # v's arm: run per unit height
-    slope *= 0.7                                      # steeper, to give the bowl room
-    stem, h = f.V * 0.96, f.H
-    w = 0.9 * (v[2] - v[0])                           # a little narrower than v
-    xt = w - d / 2                                    # right arm centre at the top
-    xb = xt - slope * f.xh                            # ... and at the baseline
-    edge = lambda y: xb + d / 2 + slope * y           # the arm's outer edge
-    x0 = stem / 2
-    turn = f.xh * 0.5                                 # where the stem starts to bend
-    low = h / 2 - f.os                                # the bottom overshoots like a bowl
-    ey = h / 2                                        # and comes back up to the baseline at the vertex
-    ex = edge(ey) + d / 2                             # runs on past the arm, cut off below
-    k = 0.55 * (ex - x0)
-    s = (Skeleton(x0, f.xh).line(x0, turn)
-         .curve(x0, turn - 0.6 * (turn - low), ex - k, low, ex, ey))
-    bowl = stroke(s, stem, h)
-    arm = intersect(para(xb, 0, xt, f.xh, d), rect(-BIG, ey, BIG, BIG))
-    inside = polygon((-BIG, -BIG), (edge(-BIG), -BIG), (edge(BIG), BIG), (-BIG, BIG))
-    out = intersect(union(bowl, arm), inside)
-    out = intersect(out, rect(-BIG, -f.os, BIG, f.xh))
-    return f.fit(out, f.SB, f.rsb('v'))
+def nu(f):
+    """The outline of ν as segments, lines of two points and curves of four, its left
+    top corner at x = 0, and how wide it is.
 
+    v's left stroke, and a right side that is upright at the x-height and bends in one
+    even curve, an arc of a circle, down into the foot, so ν = 0.3 can't be read as
+    v = 0.3. The inside of the arc has the same centre, so the stroke is even too."""
+    v, top, foot = f.bounds('v'), f.hspan('v', f.xh - 2)[0][1], f.hspan('v', 4)[0]
+    w, s = 0.94 * (v[2] - v[0]), 0.97 * f.V             # narrower than v, whose arm leans out
+    middle = w * ((foot[0] + foot[1] / 2 - v[0]) / (v[2] - v[0]) - 0.03)
+    left, right = complex(middle - foot[1] / 2, 0), complex(middle + foot[1] / 2, 0)
+    start, inner = complex(0, f.xh), complex(top, f.xh)
+    run = w - right.real
+    radius = (run ** 2 + f.xh ** 2) / (2 * run)
+    centre = complex(w - radius, f.xh)
+
+    def arc(r, angle):
+        """From the top, where it is upright, through `angle` downwards."""
+        k, turn = 4 / 3 * math.tan(angle / 4) * r, cmath.rect(1, -angle)
+        end = centre + r * turn
+        return centre + r, centre + r - 1j * k, end + 1j * k * turn, end
+    outer = arc(radius, 2 * math.atan2(run, f.xh))
+    # the inner arc ends where it meets the inside of the left stroke
+    along = (left - start) / abs(left - start)
+    off = inner - centre
+    b = (off.conjugate() * along).real
+    crotch = inner + along * (-b + math.sqrt(b * b - abs(off) ** 2 + (radius - s) ** 2))
+    inside = arc(radius - s, -cmath.phase(crotch - centre))
+    return [outer, (right, left), (left, start), (start, inner), (inner, crotch), inside[::-1],
+            (inside[0], outer[0])], w
+
+
+def r_nu(f):
+    """ν: see nu()."""
+    segments, _ = nu(f)
+    path = pathops.Path()
+    path.moveTo(segments[0][0].real, segments[0][0].imag)
+    for _, *points in segments:
+        (path.lineTo if len(points) == 1 else path.cubicTo)(*(c for p in points for c in (p.real, p.imag)))
+    path.close()
+    return f.fit(path, f.lsb('v'), 0.7 * f.rsb('u') + 0.3 * f.rsb('v'))    # upright only at the top
 
 
 def r_psi(f):
@@ -915,6 +947,7 @@ GLYPHS = {
     'uni03BF': (0x03BF, 'o'), 'uni03B9': (0x03B9, 'ı'), 'uni03BD': (0x03BD, r_nu),
     'uni03B3': (0x03B3, r_gamma), 'uni03B4': (0x03B4, r_delta), 'uni03B5': (0x03B5, r_epsilon),
     'uni03B6': (0x03B6, r_zeta), 'uni03B7': (0x03B7, r_eta), 'uni03B8': (0x03B8, r_theta),
+    'uni03D1': (0x03D1, r_theta_symbol),
     'uni03BA': (0x03BA, r_kappa), 'uni03BB': (0x03BB, r_lambda), 'uni03C1': (0x03C1, r_rho),
     'uni03C3': (0x03C3, r_sigma), 'uni03C4': (0x03C4, r_tau), 'uni03C5': (0x03C5, r_upsilon),
     'uni03C6': (0x03C6, r_phi), 'uni03C7': (0x03C7, r_chi), 'uni03C8': (0x03C8, r_psi),

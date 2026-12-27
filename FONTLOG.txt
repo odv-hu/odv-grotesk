@@ -12,6 +12,25 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.6.1 (2026-12-27)
+- New characters, in both families: the raised signs ⁺ ⁻ (m⁻¹, 10⁻³), ⅓ ⅔ ⅛ ⅜ ⅝ ⅞,
+  ϑ, ≅, ‖, and ✓ ☐ ☑ ■ ● ▲ ▼ for schedules and legends.
+- odv Grotesk has the characters only Technical had: subscripts ₀-₉, □, the thin,
+  narrow no-break and other fixed spaces, and the hyphens U+2010 and U+2011.
+- Smoother curves (#62): where two curves of a drawing meet, they now have the
+  same curvature. Before, it jumped by more than a tenth in 1816 places of the
+  four drawings; now in none, and the checks of the drawings keep it so. The
+  outlines move by up to 5 units, in most letters by 1 or 2.
+- ν is new: v's left stroke, and a right side that is upright at the top and bends
+  in one even curve into the foot. Before, a round bottom made it look like υ.
+- ς in Italic and Bold Italic: the upper terminal is cut with a plain corner.
+- Small text on Windows: the fonts tell Windows to keep thin strokes whole (#20).
+  They still have no hints.
+- Accented Greek letters and subscripts are put together in one step instead of
+  two, which some programs cannot follow.
+- Widths and kerning are unchanged in both families, except for ν (and in Bold
+  Italic Έ Ή Ί Ό Ύ Ώ, 3 units narrower). Line height is unchanged.
+
 0.6.0 (2026-12-27)
 - The outlines come from drawings now: cubic curves with few points, at the
   extremes, in drawings/*.ufo, which open in any font editor. Regular and Bold,
@@ -25,7 +44,8 @@ ChangeLog
 - Inside corners between straight edges (A V W M K k x v, arrows, 4) meet in a
   point in the heavier weights too, instead of a flat of 12 or 14 units.
 - δ in Bold and Bold Italic: the neck runs straight into the bowl, without a step.
-- Otherwise Regular, Italic, Bold and Bold Italic are within 5 units of 0.5.1.
+- Otherwise Regular and Italic are within 5 units of 0.5.1, except the Italic
+  ogonek (8), and Bold and Bold Italic within 7.
   Widths, kerning and line height are unchanged in both families.
 
 0.5.1 (2026-12-26)

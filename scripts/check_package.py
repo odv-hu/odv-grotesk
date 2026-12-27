@@ -19,13 +19,12 @@ for path in files:
         assert font.getBestCmap() == web.getBestCmap()
         assert font['hmtx'].metrics == web['hmtx'].metrics
         if path.suffix == '.ttf':
-            assert all(ord(c) in font.getBestCmap() for c in 'ŐőŰű⌀±−')
+            assert all(ord(c) in font.getBestCmap() for c in 'ŐőŰű⌀±−₀₂₉⁺⁻⅓⅞ϑ≅‖✓☐☑□■●▲▼\u2009\u202f\u2011')
             if path.name.startswith(technical.PS_FAMILY):
                 assert font['name'].getDebugName(6) == path.stem
                 # the same family name in the fields macOS and Windows read
                 assert font['name'].getDebugName(1) == technical.FAMILY
                 assert font['name'].getDebugName(16) in (None, technical.FAMILY)
-                assert all(ord(c) in font.getBestCmap() for c in '₀₂₉□\u2009\u202f\u2011')
                 with TTFont(fonts / 'ttf' / path.name.replace(technical.PS_FAMILY, PS_FAMILY)) as text:
                     assert not list(technical.compare(text, font))
         else:

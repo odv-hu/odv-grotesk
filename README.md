@@ -1,11 +1,19 @@
 # odv Grotesk
 
+![odv Grotesk in Bold, with the names of its six styles and a line of Hungarian, Greek and technical text](preview/cover.svg)
+
 A modified Schibsted Grotesk family, extended with Greek and maths characters.
 Primarily designed for odv.hu and LaTeX writing.
 
 The family has three members, released together under one version: **odv Grotesk** for text, **odv Grotesk Technical** for drawings and schedules, and **odv Math** for equations.
 
-![odv Grotesk: capitals, lowercase, accents, Greek, figures, punctuation and maths in a grid](preview/glyphs.svg)
+![Sizes, units and Greek letters set large, beside a wall build-up with thicknesses, conductivities and check marks](preview/use.svg)
+
+![The outlines of a, g and S with their points and handles](preview/outlines.svg)
+
+![The curvature of e, 3 and S drawn as teeth on the outline: where two curves meet, their curvatures meet](preview/curvature.svg)
+
+![Four details enlarged: the eased corner of a, the level terminal of s, the square dot of i, and the join of n](preview/details.svg)
 
 [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) covers Latin but has only eight Greek letters (Δ Π Σ Ω α β μ π) and a partial set of maths symbols.
 That is enough for a website, not for technical writing with ζ, χ, κ and ∇ in it.
@@ -15,13 +23,17 @@ It is an independent modified version under the Open Font License, not affiliate
 
 ## What is added
 
+![odv Grotesk: capitals, lowercase, accents, Greek, figures, punctuation and maths in a grid](preview/glyphs.svg)
+
 | | |
 |---|---|
 | Greek capitals | Γ Θ Λ Ξ Φ Ψ, plus Α Β Ε Ζ Η Ι Κ Μ Ν Ο Ρ Τ Υ Χ (same shapes as the Latin letters) |
-| Greek lowercase | γ δ ε ζ η θ ι κ λ ν ξ ο ρ σ ς τ υ φ χ ψ ω, plus ϵ and ϕ (the symbol forms LaTeX uses for `\epsilon` and `\phi`) |
+| Greek lowercase | γ δ ε ζ η θ ι κ λ ν ξ ο ρ σ ς τ υ φ χ ψ ω, plus ϵ and ϕ (the symbol forms LaTeX uses for `\epsilon` and `\phi`) and ϑ (temperatures) |
 | Greek accents | ά έ ή ί ό ύ ώ ϊ ϋ ΐ ΰ, Ά Έ Ή Ί Ό Ύ Ώ Ϊ Ϋ, ΄ ΅ (monotonic). Combining accents sit on every Greek letter |
-| Maths | ∇ ∈ ∉ ∀ ∃ ∓ ⋅ ∼ ⊥ ∩ ∪ ⊂ ⊃ ⊆ ⊇ ∧ ∨ ⇒ ⇔ ∝ ∥ ∠ △ |
-| Technical | ⌀ (diameter sign: a circle as tall as the figures, struck through as Ø is, spaced like 0) |
+| Maths | ∇ ∈ ∉ ∀ ∃ ∓ ⋅ ∼ ⊥ ∩ ∪ ⊂ ⊃ ⊆ ⊇ ∧ ∨ ⇒ ⇔ ∝ ∥ ‖ ≅ ∠ △ |
+| Figures | subscripts ₀–₉ (CO₂), the raised signs ⁺ ⁻ (m⁻¹, 10⁻³), ⅓ ⅔ ⅛ ⅜ ⅝ ⅞ |
+| Technical | ⌀ (diameter sign: a circle as tall as the figures, struck through as Ø is, spaced like 0). For schedules and legends ✓ ☐ ☑ □ ■ ● ▲ ▼ |
+| Spaces and hyphens | thin (U+2009), narrow no-break (U+202F), hair, figure, punctuation, en and em spaces; the hyphens U+2010 and U+2011 (no line break) |
 
 Styles: Regular, Medium, Bold and their italics (Schibsted's static weights, not the variable font).
 Still missing: the rest of the maths symbols (they come when a text needs them - we deal with mostly building physics-related problems, consider our use case limited).
@@ -77,8 +89,13 @@ The outlines are in [`drawings/`](drawings): four UFO fonts, Regular, Bold, Ital
 - **The same points in Regular and Bold**, in the same order, and in Italic and Bold Italic. Medium has no drawings: [`scripts/drawings.py`](scripts/drawings.py) calculates it, a quarter of the way from Regular to Bold. A letter drawn too differently in the two gets a drawing of its own in `Medium.ufo` and `MediumItalic.ufo` (so far only the cedilla for capitals).
 - **The width.** Widths come from the scripts below, and the build stops if a drawing has another.
 - **No accented letters.** They are put together from these drawings when the fonts are built.
+- **Even curves.** Where two curves meet, they have the same curvature, not only the same direction. A jump of more than 10 % fails the check.
+
+![R, e and 5 in Regular and Bold on top of each other, their points joined by short lines](preview/weights.svg)
 
 `python3 scripts/drawings.py` checks that the drawings fit together.
+
+Subscripts, fractions, ✓ and the other signs that are plain shapes or parts of other characters are not in `drawings/`: [`scripts/characters.py`](scripts/characters.py) makes them from the finished outlines.
 
 The drawings were made from the outlines of 0.5.1, which the recipes above and below produced. Those recipes still run first, because they also make the widths, the kerning and the features, but the outlines they draw are replaced at the end.
 
@@ -108,6 +125,7 @@ python3 scripts/build.py              # draw + build all styles
 python3 scripts/build.py --no-draw    # build from the UFOs as they are (after hand edits)
 python3 scripts/build.py Regular      # one style
 python3 scripts/specimen.py           # redraw preview/glyphs.svg from the built fonts
+python3 scripts/graphics.py           # and the other pictures in this file
 ```
 
 The released fonts are unhinted (#6). To try TrueType hinting for Windows screens at
@@ -124,12 +142,11 @@ python3 scripts/hintsheet.py fonts/ttf hinted preview/hinting.png upstream
 
 ## odv Grotesk Technical
 
-For drawings, where notes, dimensions and room stamps have to stay where they were put. The letters, their widths and their kerning are odv Grotesk's: the build stops if a shared character differs. What differs:
+For drawings, where notes, dimensions and room stamps have to stay where they were put. The letters, their widths and their kerning are odv Grotesk's, and so are the signs for drawings: the build stops if a shared character differs. What differs:
 
 - **Four styles:** Regular, Bold and their italics. Windows puts Medium in a family of its own and macOS does not, so a drawing set in it could lose its font between the two; these four have the same family name on both.
 - **Its own family name.** Both can be installed side by side, and a drawing set in Technical does not move when odv Grotesk is updated.
 - **One line height.** odv Grotesk carries two, 2528 units and, for older Windows programs, 3070 (2048 to the em). Technical has 2528 everywhere. All Hungarian letters fit; only Ǻ ǻ ĺ ĥ, and Ọ in Bold, reach past it.
-- **More characters:** subscripts ₀–₉ (CO₂), the hyphens U+2010 and U+2011 (no line break), thin (U+2009), narrow no-break (U+202F), hair, figure, punctuation, en and em spaces, and □ for square sections, beside ⌀.
 
 It is a trial version: until Technical 1.0 its widths and line height can still change, and line breaks in a drawing with them (#52). [`scripts/check_layout.py`](scripts/check_layout.py) compares every build with the last release: names, line height, widths, kerning, and where sample notes break into lines. It reports for now; from 1.0 on a change in Technical will fail.
 

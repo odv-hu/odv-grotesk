@@ -5,23 +5,23 @@
   <outline>
     <contour>
       <point x="408" y="1216"/>
-      <point x="163" y="980"/>
+      <point x="163" y="981"/>
       <point x="163" y="680" type="curve" smooth="yes"/>
-      <point x="163" y="380"/>
+      <point x="163" y="379"/>
       <point x="408" y="144"/>
-      <point x="703" y="144" type="curve" smooth="yes"/>
+      <point x="702" y="144" type="curve" smooth="yes"/>
       <point x="1086" y="144" type="line"/>
       <point x="1086" y="284" type="line"/>
-      <point x="705" y="284" type="line" smooth="yes"/>
-      <point x="495" y="284"/>
-      <point x="331" y="464"/>
+      <point x="706" y="284" type="line" smooth="yes"/>
+      <point x="494" y="284"/>
+      <point x="331" y="465"/>
       <point x="331" y="680" type="curve" smooth="yes"/>
-      <point x="331" y="896"/>
-      <point x="495" y="1076"/>
-      <point x="705" y="1076" type="curve" smooth="yes"/>
+      <point x="331" y="895"/>
+      <point x="494" y="1076"/>
+      <point x="706" y="1076" type="curve" smooth="yes"/>
       <point x="1086" y="1076" type="line"/>
       <point x="1086" y="1216" type="line"/>
-      <point x="703" y="1216" type="line" smooth="yes"/>
+      <point x="702" y="1216" type="line" smooth="yes"/>
     </contour>
   </outline>
 </glyph>
