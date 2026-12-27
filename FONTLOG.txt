@@ -12,6 +12,21 @@ with or endorsed by Schibsted.
 ChangeLog
 ---------
 
+0.6.2 (2026-12-27)
+- Fewer points, 164 in the four drawings:
+  - S s § (and g ģ in the italics) have one curve through the middle, without
+    a short straight piece in it. S and s have points only at the extremes and at
+    the ends, 12 instead of 16.
+  - Where a curve ended just short of a corner and a short straight line filled
+    the gap, the curve now runs into the corner: at both inner corners of a, and
+    in the italics at stroke ends of s g ģ J § $ ₺ and the breve.
+  - Single points that did nothing are gone, in € g ģ, and in the italic
+    S 5 9 $ æ œ ς π ₹.
+- ! ¡ ? ¿: the stem ends level. It was hollow, for the round dot Schibsted has;
+  here the dot is square.
+- The outlines move by up to 4 units, except at the foot of ! and ?.
+- Widths, kerning and line height are unchanged in both families.
+
 0.6.1 (2026-12-27)
 - New characters, in both families: the raised signs ⁺ ⁻ (m⁻¹, 10⁻³), ⅓ ⅔ ⅛ ⅜ ⅝ ⅞,
   ϑ, ≅, ‖, and ✓ ☐ ☑ ■ ● ▲ ▼ for schedules and legends.
