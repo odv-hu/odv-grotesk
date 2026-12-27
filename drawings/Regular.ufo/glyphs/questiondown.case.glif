@@ -4,9 +4,7 @@
   <outline>
     <contour>
       <point x="598" y="1044" type="line"/>
-      <point x="553" y="1044"/>
-      <point x="524" y="1044"/>
-      <point x="479" y="1044" type="curve"/>
+      <point x="479" y="1044" type="line"/>
       <point x="475" y="941" type="line" smooth="yes"/>
       <point x="466" y="732"/>
       <point x="70" y="771"/>

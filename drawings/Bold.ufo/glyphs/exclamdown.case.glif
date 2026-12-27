@@ -3,12 +3,10 @@
   <advance width="575"/>
   <outline>
     <contour>
-      <point x="326" y="947"/>
-      <point x="256" y="947"/>
-      <point x="177" y="963" type="curve"/>
       <point x="129" y="0" type="line"/>
       <point x="446" y="0" type="line"/>
       <point x="398" y="963" type="line"/>
+      <point x="177" y="963" type="line"/>
     </contour>
     <contour>
       <point x="441" y="1107" type="line"/>
