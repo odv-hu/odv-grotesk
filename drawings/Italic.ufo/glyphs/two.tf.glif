@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="two.tf" format="2">
+  <advance width="1200"/>
+  <unicode hex="0032"/>
+  <outline>
+    <contour>
+      <point x="-22" y="0" type="line"/>
+      <point x="996" y="0" type="line"/>
+      <point x="1029" y="157" type="line"/>
+      <point x="275" y="157" type="line"/>
+      <point x="697" y="426" type="line" smooth="yes"/>
+      <point x="1055" y="653"/>
+      <point x="1179" y="856"/>
+      <point x="1179" y="1067" type="curve" smooth="yes"/>
+      <point x="1179" y="1373"/>
+      <point x="915" y="1464"/>
+      <point x="739" y="1464" type="curve" smooth="yes"/>
+      <point x="485" y="1464"/>
+      <point x="258" y="1277"/>
+      <point x="211" y="1000" type="curve"/>
+      <point x="377" y="1000" type="line"/>
+      <point x="450" y="1247"/>
+      <point x="574" y="1317"/>
+      <point x="730" y="1317" type="curve" smooth="yes"/>
+      <point x="870" y="1317"/>
+      <point x="992" y="1262"/>
+      <point x="992" y="1072" type="curve" smooth="yes"/>
+      <point x="992" y="882"/>
+      <point x="871" y="732"/>
+      <point x="576" y="532" type="curve" smooth="yes"/>
+      <point x="11" y="151" type="line"/>
+    </contour>
+  </outline>
+</glyph>

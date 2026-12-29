@@ -1,9 +1,9 @@
-"""Glyph-by-glyph comparison sheet: odv Grotesk vs Akkurat Pro, as vector PDF.
+"""Glyph-by-glyph comparison sheet: odv Grotesk vs another installed font, as vector PDF.
 
-    python3 scripts/compare.py ~/Library/Fonts preview/odv-vs-akkurat.pdf
+    python3 scripts/compare.py FONTS_FOLDER out.pdf "Other Font"
 
-Needs cairosvg and uharfbuzz on top of requirements.txt. Akkurat Pro is read from
-the fonts folder at run time; nothing of it goes into the repo (the PDF is gitignored).
+Needs cairosvg, pypdf and uharfbuzz on top of requirements.txt. The other font is read
+from the folder as "OtherFont Regular.otf" and so on; keep the PDF out of the repo.
 """
 import io
 import sys
@@ -18,15 +18,16 @@ from pypdf import PdfWriter, PdfReader
 
 FONTS = Path(sys.argv[1])
 OUT = Path(sys.argv[2])
+OTHER = sys.argv[3]
 
 W, H = 420, 297            # A3 landscape, mm
 M = 12                     # margin
 ODV_COL = '#111111'
-AKK_COL = '#1f56c4'
+OTHER_COL = '#1f56c4'
 GUIDE = '#c9c9c9'
 LABEL_FONT = 'Inter, Helvetica, Arial, sans-serif'
 
-# odv style -> nearest Akkurat Pro style by stem weight of n
+# odv style -> the other font's nearest style by stem weight of n
 PAIRS = [
     ('Regular', 'Regular'), ('Medium', 'Regular'), ('Bold', 'Bold'),
     ('Italic', 'Regular Italic'), ('MediumItalic', 'Regular Italic'), ('BoldItalic', 'Bold Italic'),
@@ -122,12 +123,12 @@ def setline(face, s, x, y, em, color):
     return out, x
 
 
-def text_page(odv, akk, page):
-    g_odv, g_akk, g_lab = [], [], []
-    g_lab += header(f'{odv.label}  vs  {akk.label}', 'text setting at equal point size — black: odv Grotesk, blue: Akkurat Pro', page)
+def text_page(odv, other, page):
+    g_odv, g_other, g_lab = [], [], []
+    g_lab += header(f'{odv.label}  vs  {other.label}', f'text setting at equal point size — black: odv Grotesk, blue: {OTHER}', page)
     y = M + 22
     for size_mm, s in SAMPLES:
-        for face, col, bucket, tag in ((odv, ODV_COL, g_odv, 'odv'), (akk, AKK_COL, g_akk, 'Akkurat')):
+        for face, col, bucket, tag in ((odv, ODV_COL, g_odv, 'odv'), (other, OTHER_COL, g_other, OTHER)):
             y += size_mm * 1.05
             g_lab.append(text(M, y, tag, 2.4, col))
             items, _ = setline(face, s, M + 14, y, size_mm, col)
@@ -136,25 +137,25 @@ def text_page(odv, akk, page):
     # metrics table
     y += 4
     rows = [('', 'x-height', 'cap height', 'stem n (‰ em)', 'thin o (‰ em)')]
-    for f in (odv, akk):
+    for f in (odv, other):
         v, h = f.stem()
         rows.append((f.label, f'{f.xh:.3f}', f'{f.cap:.3f}', f'{v:.0f}', f'{h:.0f}'))
     for r in rows:
         for i, c in enumerate(r):
             g_lab.append(text(M + 14 + i * 38, y, c, 3, '#333'))
         y += 5
-    return svg([('labels', g_lab), (odv.label.replace(' ', '-'), g_odv), (akk.label.replace(' ', '-'), g_akk)])
+    return svg([('labels', g_lab), (odv.label.replace(' ', '-'), g_odv), (other.label.replace(' ', '-'), g_other)])
 
 
-def order_codepoints(odv, akk):
-    cps = set(odv.cmap) | set(akk.cmap)
+def order_codepoints(odv, other):
+    cps = set(odv.cmap) | set(other.cmap)
     cps = {c for c in cps if c > 0x20 and c not in (0xA0, 0xAD) and not (0xE000 <= c <= 0xF8FF)}
     first = [ord(c) for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789']
     rest = sorted(cps - set(first))
     return [c for c in first if c in cps] + rest
 
 
-def grid_pages(odv, akk, start_page):
+def grid_pages(odv, other, start_page):
     em = 13.0                       # mm per em
     box = 1.08 * em                 # each glyph's column
     cw = 2 * box + 3                # cell width
@@ -163,13 +164,13 @@ def grid_pages(odv, akk, start_page):
     cols = int((W - 2 * M) // cw)
     rows = int((H - 2 * M - 14) // ch)
     per = cols * rows
-    cps = order_codepoints(odv, akk)
+    cps = order_codepoints(odv, other)
     pages = []
     for p0 in range(0, len(cps), per):
         page = start_page + len(pages)
-        g_odv, g_akk, g_lab, g_guide = [], [], [], []
-        g_lab += header(f'{odv.label}  vs  {akk.label}',
-                        'glyphs at equal em — black: odv Grotesk, blue: Akkurat Pro; '
+        g_odv, g_other, g_lab, g_guide = [], [], [], []
+        g_lab += header(f'{odv.label}  vs  {other.label}',
+                        f'glyphs at equal em — black: odv Grotesk, blue: {OTHER}; '
                         'guides: baseline, x-height and cap height of each font', page)
         for i, cp in enumerate(cps[p0:p0 + per]):
             r, c = divmod(i, cols)
@@ -177,7 +178,7 @@ def grid_pages(odv, akk, start_page):
             y0 = M + 14 + r * ch
             base = y0 + 4 + asc
             g_lab.append(text(x0, y0 + 2.6, f'{chr(cp)}  U+{cp:04X}', 2.2, '#888'))
-            for k, (face, col, bucket) in enumerate(((odv, ODV_COL, g_odv), (akk, AKK_COL, g_akk))):
+            for k, (face, col, bucket) in enumerate(((odv, ODV_COL, g_odv), (other, OTHER_COL, g_other))):
                 bx = x0 + k * box
                 g_guide.append(line(bx, base, bx + box - 1, base, '#aaa'))
                 g_guide.append(line(bx, base - face.xh * em, bx + box - 1, base - face.xh * em))
@@ -190,25 +191,24 @@ def grid_pages(odv, akk, start_page):
                 gx = bx + (box - 1 - a) / 2      # centre the advance in the column
                 bucket.append(glyph(face, name, gx, base, em, col))
         pages.append(svg([('guides', g_guide), ('labels', g_lab),
-                          (odv.label.replace(' ', '-'), g_odv), (akk.label.replace(' ', '-'), g_akk)]))
+                          (odv.label.replace(' ', '-'), g_odv), (other.label.replace(' ', '-'), g_other)]))
     return pages
 
 
 def cover(faces):
-    g = header('odv Grotesk vs Akkurat Pro', 'complete glyph comparison, all styles', 1)
+    g = header(f'odv Grotesk vs {OTHER}', 'complete glyph comparison, all styles', 1)
     y = M + 26
     g.append(text(M, y, 'Pairs, by nearest stem weight (stem of n, thousandths of the em):', 3.6, '#111'))
     y += 8
-    for odv, akk in faces:
-        v1, _ = odv.stem(); v2, _ = akk.stem()
-        g.append(text(M + 4, y, f'{odv.label}  ({v1:.0f})   vs   {akk.label}  ({v2:.0f})', 3.6, '#333'))
+    for odv, other in faces:
+        v1, _ = odv.stem(); v2, _ = other.stem()
+        g.append(text(M + 4, y, f'{odv.label}  ({v1:.0f})   vs   {other.label}  ({v2:.0f})', 3.6, '#333'))
         y += 6
     y += 4
     lines = [
-        'Akkurat Pro Light has no odv counterpart (odv starts at Regular), so it is not paired.',
         'Each pair: one text-setting page, then every character either font maps, A–Z, a–z, 0–9 first,',
         'then by code point. A dash marks a character the font does not have.',
-        'Glyphs are vector outlines (no fonts embedded); black = odv Grotesk, blue = Akkurat Pro.',
+        f'Glyphs are vector outlines (no fonts embedded); black = odv Grotesk, blue = {OTHER}.',
         'Both are drawn at the same em size, so differences in x-height and width are real.',
     ]
     for s in lines:
@@ -220,17 +220,17 @@ def main():
     faces = []
     for o, a in PAIRS:
         odv = Face(FONTS / f'odvGrotesk-{o}.ttf', f'odv Grotesk {o}')
-        akk = Face(FONTS / f'AkkuratPro {a}.otf', f'Akkurat Pro {a}')
-        faces.append((odv, akk))
+        other = Face(FONTS / f'{OTHER.replace(" ", "")} {a}.otf', f'{OTHER} {a}')
+        faces.append((odv, other))
     pages = [cover(faces)]
-    for odv, akk in faces:
-        pages.append(text_page(odv, akk, len(pages) + 1))
-        pages += grid_pages(odv, akk, len(pages) + 1)
+    for odv, other in faces:
+        pages.append(text_page(odv, other, len(pages) + 1))
+        pages += grid_pages(odv, other, len(pages) + 1)
     writer = PdfWriter()
     for s in pages:
         pdf = cairosvg.svg2pdf(bytestring=s.encode('utf-8'))
         writer.add_page(PdfReader(io.BytesIO(pdf)).pages[0])
-    writer.add_metadata({'/Title': 'odv Grotesk vs Akkurat Pro'})
+    writer.add_metadata({'/Title': f'odv Grotesk vs {OTHER}'})
     with open(OUT, 'wb') as f:
         writer.write(f)
     print(len(pages), 'pages ->', OUT)

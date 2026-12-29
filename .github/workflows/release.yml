@@ -88,10 +88,11 @@ jobs:
             echo
             echo "- \`odvGrotesk-*.woff2\`: web fonts (odv.hu)"
             echo "- \`odvGrotesk-*.ttf\`: macOS, Keynote and LuaLaTeX"
+            echo "- \`odvGroteskTechnical-*.ttf\`, \`.woff2\`: odv Grotesk Technical, for CAD drawings and schedules"
             echo "- \`odvMath-Regular.otf\`, \`odvMath-Regular.woff2\`: the maths font, New Computer Modern Math Book at 112 %"
             echo "- \`odvGrotesk-$VERSION.zip\`: all of them, with the licences and FONTLOG"
             echo
-            echo "odv Grotesk: SIL Open Font License 1.1, based on Schibsted Grotesk."
+            echo "odv Grotesk and odv Grotesk Technical: SIL Open Font License 1.1, based on Schibsted Grotesk."
             echo "odv Math: GUST Font License, based on New Computer Modern."
           } > notes.md
           cat notes.md

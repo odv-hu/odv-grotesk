@@ -13,12 +13,8 @@
       <point x="808.0" y="946.0"/>
       <point x="884.0" y="782.0"/>
       <point x="858.0" y="660.0" type="qcurve" smooth="yes"/>
-      <point x="753.2578735351562" y="162.663330078125" type="line"/>
-      <point x="752.626220703125" y="162.663330078125" type="line"/>
-      <point x="635.154052734375" y="-390.0" type="line"/>
-      <point x="834.1173095703125" y="-390.0" type="line"/>
-      <point x="917.0143432617188" y="0.0" type="line"/>
-      <point x="918.0" y="0.0" type="line"/>
+      <point x="636.8627319335938" y="-390.0" type="line"/>
+      <point x="835.895751953125" y="-390.0" type="line"/>
       <point x="1054.0" y="646.0" type="line" smooth="yes"/>
       <point x="1081.0" y="777.0"/>
       <point x="1034.0" y="985.0"/>
